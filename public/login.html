@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connexion - TechTrack HelpDesk & Parc IT</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .login-container {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 36px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+    }
+    .demo-accounts {
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px dashed #cbd5e1;
+    }
+    .demo-account-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .demo-account-pill:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="login-container">
+    <div style="text-align: center; margin-bottom: 24px;">
+      <div style="display: inline-flex; width: 44px; height: 44px; background: linear-gradient(135deg, #2563eb, #6366f1); border-radius: 12px; align-items: center; justify-content: center; color: #fff; font-size: 1.4rem; font-weight: 900; margin-bottom: 12px;">
+        TT
+      </div>
+      <h1 style="font-size: 1.5rem; font-weight: 800; color: #0f172a;">TechTrack</h1>
+      <p style="font-size: 0.82rem; color: #64748b; margin-top: 4px;">HelpDesk & Gestion de Parc Informatique</p>
+      <span style="display: inline-block; font-size: 0.7rem; font-weight: 700; background: #e0e7ff; color: #3730a3; padding: 3px 10px; border-radius: 20px; margin-top: 8px;">BTS SIO SLAM 2026</span>
+    </div>
+
+    <div id="login-error" style="display: none; padding: 10px 14px; background: #fee2e2; border: 1px solid #fecaca; border-radius: 8px; color: #b91c1c; font-size: 0.85rem; margin-bottom: 16px;">
+    </div>
+
+    <form id="login-form">
+      <div class="form-group">
+        <label class="form-label" for="username">Identifiant</label>
+        <input type="text" id="username" class="form-control" placeholder="ex: admin, tech ou user" required autofocus>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Mot de passe</label>
+        <input type="password" id="password" class="form-control" placeholder="••••••••" required>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 12px; font-size: 0.95rem; margin-top: 8px;">
+        Se connecter
+      </button>
+    </form>
+
+    <div class="demo-accounts">
+      <div style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; margin-bottom: 10px; text-align: center;">
+        ⚡ Démonstration Recruteur (1-Clic)
+      </div>
+
+      <div class="demo-account-pill" onclick="quickFill('admin', 'admin123')">
+        <div>
+          <div style="font-weight: 700; font-size: 0.85rem; color: #0f172a;">👑 Sophie Laurent</div>
+          <div style="font-size: 0.75rem; color: #64748b;">Administrateur DSI (Accès total)</div>
+        </div>
+        <span class="user-role-tag role-admin">ADMIN</span>
+      </div>
+
+      <div class="demo-account-pill" onclick="quickFill('tech', 'tech123')">
+        <div>
+          <div style="font-weight: 700; font-size: 0.85rem; color: #0f172a;">🛠️ Marc Dupont</div>
+          <div style="font-size: 0.75rem; color: #64748b;">Technicien Support N2</div>
+        </div>
+        <span class="user-role-tag role-tech">TECH</span>
+      </div>
+
+      <div class="demo-account-pill" onclick="quickFill('user', 'user123')">
+        <div>
+          <div style="font-weight: 700; font-size: 0.85rem; color: #0f172a;">👤 Lucas Moreau</div>
+          <div style="font-size: 0.75rem; color: #64748b;">Employé Comptabilité</div>
+        </div>
+        <span class="user-role-tag role-user">USER</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function quickFill(user, pass) {
+      document.getElementById('username').value = user;
+      document.getElementById('password').value = pass;
+      document.getElementById('login-form').dispatchEvent(new Event('submit'));
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      const errorDiv = document.getElementById('login-error');
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (data.success) {
+          window.location.href = '/';
+        } else {
+          errorDiv.textContent = data.error || 'Identifiant ou mot de passe incorrect';
+          errorDiv.style.display = 'block';
+        }
+      } catch (err) {
+        errorDiv.textContent = 'Erreur réseau ou serveur indisponible';
+        errorDiv.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>
