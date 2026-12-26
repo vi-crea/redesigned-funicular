@@ -32,12 +32,14 @@ function limb(geometry, material, position) {
 
 export function createModularCharacter(options = {}) {
   const state = options.state || {};
+  const textures = options.textures || null;
   const group = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({ color: SKIN[state.skin] || SKIN.warm, roughness: 0.82 });
-  const hair = new THREE.MeshStandardMaterial({ color: HAIR[state.hair] || HAIR.dark, roughness: 0.9 });
-  const top = new THREE.MeshStandardMaterial({ color: OUTFIT[state.outfit] || OUTFIT.violet, roughness: 0.78 });
-  const pants = new THREE.MeshStandardMaterial({ color: state.pants === 'beige' ? 0xc6a66b : state.pants === 'black' ? 0x17151f : 0x31548a, roughness: 0.86 });
-  const shoes = new THREE.MeshStandardMaterial({ color: state.shoes === 'white' ? 0xe5e7eb : state.shoes === 'brown' ? 0x6f4a32 : 0x24202f, roughness: 0.9 });
+  const skin = new THREE.MeshStandardMaterial({ color: SKIN[state.skin] || SKIN.warm, roughness: 0.82, map: textures?.skin || null, bumpMap: textures?.skin || null, bumpScale: .018 });
+  const hair = new THREE.MeshStandardMaterial({ color: HAIR[state.hair] || HAIR.dark, roughness: 0.68, map: textures?.hair || null, bumpMap: textures?.hair || null, bumpScale: .025 });
+  const topTexture = state.textile === 'knit' ? textures?.cotton : state.textile === 'denim' ? textures?.denim : textures?.cotton;
+  const top = new THREE.MeshStandardMaterial({ color: OUTFIT[state.outfit] || OUTFIT.violet, roughness: state.textile === 'knit' ? .88 : .72, map: topTexture || null, bumpMap: topTexture || null, bumpScale: state.textile === 'knit' ? .045 : .032 });
+  const pants = new THREE.MeshStandardMaterial({ color: state.pants === 'beige' ? 0xc6a66b : state.pants === 'black' ? 0x17151f : 0x31548a, roughness: .82, map: textures?.denim || null, bumpMap: textures?.denim || null, bumpScale: .028 });
+  const shoes = new THREE.MeshStandardMaterial({ color: state.shoes === 'white' ? 0xe5e7eb : state.shoes === 'brown' ? 0x6f4a32 : 0x24202f, roughness: .58, metalness: .04, map: textures?.leather || null, bumpMap: textures?.leather || null, bumpScale: .035 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x201825, roughness: 0.75 });
 
   const pelvis = limb(new THREE.SphereGeometry(.35, 12, 8), pants, new THREE.Vector3(0, 1.12, 0));

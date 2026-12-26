@@ -66,3 +66,10 @@ La prochaine étape est d'ajouter :
   - `createTerrain()` génère la hauteur, le chemin, l’eau et l’herbe.
   - `addProceduralTrees()` génère la végétation.
 - Pour importer des modèles plus tard, remplacer ces fonctions par un chargeur `GLTFLoader`, conserver les pivots `weaponRoot`, `armPivotL`, `armPivotR`, `legPivotL`, `legPivotR`, puis utiliser les animations du fichier `.glb`.
+
+## Textures, thèmes et interaction
+
+- Textures procédurales PBR stylisées : `portfolio/js/textureManager.js`
+- Thèmes saisonniers automatiques ou manuels : `portfolio/js/themeManager.js`
+- Picking/raycast et surbrillance 3D : `portfolio/js/pickingSystem.js`
+- Les textures externes peuvent être enregistrées via `setTextureOverride(name, url)`.

@@ -8,7 +8,7 @@ export function terrainHeight(x, z) {
   );
 }
 
-export function createTerrain(scene, quality = 'high') {
+export function createTerrain(scene, quality = 'high', textures = null, theme = null) {
   const segments = quality === 'low' ? 28 : quality === 'medium' ? 44 : 72;
   const size = 150;
   const geometry = new THREE.BufferGeometry();
@@ -46,7 +46,13 @@ export function createTerrain(scene, quality = 'high') {
 
   const terrain = new THREE.Mesh(
     geometry,
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 1,
+      map: textures?.grass || null,
+      bumpMap: textures?.soil || null,
+      bumpScale: .16
+    })
   );
   terrain.receiveShadow = true;
   terrain.userData.getHeight = terrainHeight;
@@ -54,7 +60,7 @@ export function createTerrain(scene, quality = 'high') {
 
   const path = new THREE.Mesh(
     new THREE.RingGeometry(7, 11, 48, 1, 0, Math.PI * 2),
-    new THREE.MeshStandardMaterial({ color: 0xb99a63, roughness: 1 })
+    new THREE.MeshStandardMaterial({ color: 0xb99a63, roughness: 1, map: textures?.sand || null, bumpMap: textures?.stone || null, bumpScale: .08 })
   );
   path.rotation.x = -Math.PI / 2;
   path.position.set(-10, 1.15, -2);
@@ -68,6 +74,7 @@ export function createTerrain(scene, quality = 'high') {
       color: 0x55a9c9,
       roughness: .12,
       metalness: .05,
+      normalScale: new THREE.Vector2(.12, .12),
       transmission: .15,
       transparent: true,
       opacity: .82
@@ -79,15 +86,15 @@ export function createTerrain(scene, quality = 'high') {
   river.receiveShadow = true;
   scene.add(river);
 
-  addRocks(scene, quality);
-  addGrass(scene, quality);
+  addRocks(scene, quality, textures);
+  addGrass(scene, quality, textures);
   return terrain;
 }
 
-function addRocks(scene, quality) {
+function addRocks(scene, quality, textures) {
   const count = quality === 'low' ? 12 : quality === 'medium' ? 24 : 38;
   const geometry = new THREE.DodecahedronGeometry(1, 0);
-  const material = new THREE.MeshStandardMaterial({ color: 0x788087, roughness: .95 });
+  const material = new THREE.MeshStandardMaterial({ color: 0x788087, roughness: .95, map: textures?.stone || null, bumpMap: textures?.stone || null, bumpScale: .16 });
   for (let i = 0; i < count; i++) {
     const angle = i * 2.399;
     const radius = 18 + (i % 9) * 3.8;
@@ -105,11 +112,11 @@ function addRocks(scene, quality) {
   }
 }
 
-function addGrass(scene, quality) {
+function addGrass(scene, quality, textures) {
   if (quality === 'low') return;
   const count = quality === 'medium' ? 300 : 900;
   const geometry = new THREE.ConeGeometry(.09, .72, 3);
-  const material = new THREE.MeshStandardMaterial({ color: 0x587f3d, roughness: 1 });
+  const material = new THREE.MeshStandardMaterial({ color: 0x587f3d, roughness: 1, map: textures?.leaf || null, transparent: true, alphaTest: .15 });
   const grass = new THREE.InstancedMesh(geometry, material, count);
   const matrix = new THREE.Matrix4();
   const color = new THREE.Color();
@@ -133,7 +140,7 @@ function addGrass(scene, quality) {
   scene.add(grass);
 }
 
-export function addProceduralTrees(scene, quality = 'high') {
+export function addProceduralTrees(scene, quality = 'high', textures = null) {
   const trees = [];
   const count = quality === 'low' ? 18 : quality === 'medium' ? 32 : 52;
   for (let i = 0; i < count; i++) {
@@ -147,19 +154,22 @@ export function addProceduralTrees(scene, quality = 'high') {
     const scale = .75 + (i % 5) * .12;
     const trunk = new THREE.Mesh(
       new THREE.CylinderGeometry(.22 * scale, .38 * scale, 2.4 * scale, 8),
-      new THREE.MeshStandardMaterial({ color: 0x6b4428, roughness: 1 })
+      new THREE.MeshStandardMaterial({ color: 0x6b4428, roughness: 1, map: textures?.bark || null, bumpMap: textures?.bark || null, bumpScale: .12 })
     );
     trunk.position.y = 1.2 * scale;
     trunk.castShadow = true;
     const crown = new THREE.Mesh(
       new THREE.ConeGeometry(1.55 * scale, 3.7 * scale, 10),
-      new THREE.MeshStandardMaterial({ color: i % 3 === 0 ? 0x3f7542 : i % 3 === 1 ? 0x4d8045 : 0x2f6638, roughness: .9 })
+      new THREE.MeshStandardMaterial({ color: i % 3 === 0 ? 0x3f7542 : i % 3 === 1 ? 0x4d8045 : 0x2f6638, roughness: .9, map: textures?.leaf || null, bumpMap: textures?.leaf || null, bumpScale: .06 })
     );
     crown.position.y = 3.55 * scale;
     crown.castShadow = true;
     group.add(trunk, crown);
     group.position.set(x, terrainHeight(x, z), z);
     group.rotation.y = i * 1.37;
+    group.userData.interactive = true;
+    group.userData.kind = 'tree';
+    group.userData.label = 'Arbre';
     scene.add(group);
     trees.push({ trunk: group, crown, radius: 1.05 * scale });
   }

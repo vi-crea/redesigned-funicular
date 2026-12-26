@@ -351,6 +351,51 @@
     .settings-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
     .settings-row input { accent-color: #a855f7; }
 
+    #contextMenu {
+      position: fixed;
+      z-index: 25;
+      display: none;
+      width: 210px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    #contextMenu.open { display: block; }
+    .context-core {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 62px;
+      height: 62px;
+      transform: translate(-50%, -50%);
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(10,10,18,.92);
+      box-shadow: 0 12px 35px rgba(0,0,0,.45), 0 0 24px color-mix(in srgb, var(--accent) 35%, transparent);
+      pointer-events: auto;
+    }
+    .context-action {
+      position: absolute;
+      width: 82px;
+      min-height: 42px;
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 12px;
+      background: rgba(10,10,18,.92);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      padding: 7px;
+      backdrop-filter: blur(12px);
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .context-action:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, rgba(10,10,18,.92)); }
+    .context-action:nth-of-type(2) { left: -2px; top: 84px; }
+    .context-action:nth-of-type(3) { right: -2px; top: 84px; }
+    .context-action:nth-of-type(4) { left: 64px; bottom: -50px; }
+
     #mobileControls {
       display: none;
       position: fixed;
@@ -451,6 +496,7 @@
     <div class="menu-panel">
       <div class="panel-head"><h2>Options</h2><button class="ui-btn close-btn" id="closeSettings">×</button></div>
       <div class="settings-row"><label for="qualitySelect">Qualité graphique</label><select id="qualitySelect"><option value="low">Low</option><option value="medium">Medium</option><option value="high" selected>High</option></select></div>
+      <div class="settings-row"><label for="seasonSelect">Thème saisonnier</label><select id="seasonSelect"><option value="auto">Automatique</option><option value="winter">Noël / Hiver</option><option value="valentines">Saint-Valentin</option><option value="spring">Printemps</option><option value="summer">Été</option><option value="halloween">Halloween</option><option value="default">Automne</option></select></div>
       <div class="settings-row"><label for="showHudToggle">Afficher les informations</label><input id="showHudToggle" type="checkbox" checked></div>
       <button class="ui-btn primary" id="saveSettingsBtn">Enregistrer</button>
     </div>
@@ -526,6 +572,9 @@
         <label class="field">Couleur du vêtement
           <select id="outfitSelect"><option value="violet">Violet</option><option value="green">Vert</option><option value="blue">Bleu</option><option value="red">Rouge</option></select>
         </label>
+        <label class="field">Matière du haut
+          <select id="textileSelect"><option value="cotton">Coton / jersey</option><option value="knit">Maille / laine</option><option value="denim">Twill / denim</option></select>
+        </label>
         <label class="field">Maquillage
           <select id="makeupSelect"><option value="none">Naturel</option><option value="pink">Rose lumineux</option><option value="purple">Violet</option><option value="gold">Doré</option><option value="dark">Sourcils intenses</option></select>
         </label>
@@ -557,11 +606,17 @@
     </div>
   </div>
   <div id="toast"></div>
+  <div id="contextMenu" aria-label="Actions contextuelles">
+    <button class="context-core" id="contextCore" aria-label="Objet sélectionné">✦</button>
+  </div>
 
   <script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-    import { createModularCharacter, equipWeapon, animateModularCharacter } from './js/character.js?v=03ce126';
-    import { createTerrain, addProceduralTrees, terrainHeight } from './js/world.js?v=03ce126';
+    import { createModularCharacter, equipWeapon, animateModularCharacter } from './js/character.js?v=season1';
+    import { createTerrain, addProceduralTrees, terrainHeight } from './js/world.js?v=season1';
+    import { createProceduralTextures } from './js/textureManager.js';
+    import { initTheme, applyTheme, seasonForDate } from './js/themeManager.js';
+    import { PickingSystem } from './js/pickingSystem.js';
 
     const game = document.getElementById('game');
     const scene = new THREE.Scene();
@@ -577,6 +632,12 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     game.appendChild(renderer.domElement);
+    const picking = new PickingSystem(camera, renderer, scene, 6);
+
+    const textures = createProceduralTextures(initialQuality);
+    const savedSeason = JSON.parse(localStorage.getItem('be-fast-settings') || '{}').season || 'auto';
+    let activeTheme = initTheme(savedSeason === 'auto' ? seasonForDate() : savedSeason);
+    let seasonalParticles = null;
 
     const clock = new THREE.Clock();
     const keys = {};
@@ -604,6 +665,7 @@
       skin: 'warm',
       makeup: 'none',
       outfit: 'violet',
+      textile: 'cotton',
       pants: 'blue',
       shoes: 'dark',
       accessory: 'none',
@@ -632,6 +694,30 @@
       if (saved) Object.assign(state, saved);
     } catch (_) {}
 
+    function createSeasonalParticles(themeName) {
+      if (seasonalParticles) scene.remove(seasonalParticles);
+      const theme = getThemeSafe(themeName);
+      const count = initialQuality === 'low' ? 70 : initialQuality === 'medium' ? 150 : 260;
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - .5) * 90;
+        positions[i * 3 + 1] = 3 + Math.random() * 28;
+        positions[i * 3 + 2] = (Math.random() - .5) * 90;
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const color = theme.particles === 'hearts' ? 0xff87ad : theme.particles === 'snow' ? 0xeaf7ff : theme.particles === 'petals' ? 0xffcad4 : theme.particles === 'leaves' ? 0xd59645 : 0xffa75a;
+      const material = new THREE.PointsMaterial({ color, size: theme.particles === 'snow' ? .25 : .18, transparent: true, opacity: .85, sizeAttenuation: true });
+      seasonalParticles = new THREE.Points(geometry, material);
+      seasonalParticles.userData.type = theme.particles;
+      scene.add(seasonalParticles);
+    }
+
+    function getThemeSafe(name) {
+      return activeTheme || {};
+    }
+    createSeasonalParticles(savedSeason);
+
     const ambient = new THREE.HemisphereLight(0xe6f4ff, 0x526b3c, 2.8);
     scene.add(ambient);
     const sun = new THREE.DirectionalLight(0xfff1ca, 2.6);
@@ -642,10 +728,12 @@
     sun.shadow.camera.right = 45;
     sun.shadow.camera.top = 45;
     sun.shadow.camera.bottom = -45;
+    if (initialQuality === 'low') renderer.shadowMap.enabled = false;
+    if (initialQuality === 'medium') sun.shadow.mapSize.set(512, 512);
     scene.add(sun);
 
     let quality = savedSettingsForWorld();
-    const ground = createTerrain(scene, quality);
+    const ground = createTerrain(scene, quality, textures, activeTheme);
 
     function savedSettingsForWorld() {
       try {
@@ -679,6 +767,9 @@
     door.position.set(0, 1.25, 3.56);
     cabin.add(door);
     cabin.position.set(-18, 0, -22);
+    cabin.userData.interactive = true;
+    cabin.userData.kind = 'cabin';
+    cabin.userData.label = 'Cabane';
     scene.add(cabin);
 
     const npcObjects = [];
@@ -686,7 +777,7 @@
       const characterState = npc
         ? { ...state, outfit: 'red', accessory: 'none' }
         : state;
-      const character = createModularCharacter({ state: characterState });
+      const character = createModularCharacter({ state: characterState, textures });
       character.userData.name = name;
       character.userData.npc = npc;
       return character;
@@ -701,10 +792,12 @@
     const npc = createCharacter(0xf97316, 'Lina', true);
     npc.position.set(5, 0, 5);
     npc.userData.kind = 'npc';
+    npc.userData.interactive = true;
+    npc.userData.label = 'Lina';
     scene.add(npc);
     npcObjects.push(npc);
 
-    const trees = addProceduralTrees(scene, quality);
+    const trees = addProceduralTrees(scene, quality, textures);
 
     const campfire = new THREE.Group();
     for (let i = 0; i < 5; i++) {
@@ -716,6 +809,9 @@
     flame.position.y = .65;
     campfire.add(flame);
     campfire.position.set(14, 0, -4);
+    campfire.userData.interactive = true;
+    campfire.userData.kind = 'campfire';
+    campfire.userData.label = 'Feu';
     scene.add(campfire);
 
     const animals = [];
@@ -731,6 +827,9 @@
       group.add(head);
       group.position.set(x, 0, z);
       group.userData = { hp: 40, tame: false, speed: .45 + Math.random() * .3, wander: Math.random() * 6 };
+      group.userData.interactive = true;
+      group.userData.kind = 'animal';
+      group.userData.label = 'Animal sauvage';
       scene.add(group);
       animals.push(group);
     }
@@ -782,6 +881,69 @@
       activePanel = null;
     }
 
+    const contextMenu = document.getElementById('contextMenu');
+    let contextTarget = null;
+
+    function closeContextMenu() {
+      contextMenu.classList.remove('open');
+      contextMenu.querySelectorAll('.context-action').forEach(node => node.remove());
+      contextTarget = null;
+    }
+
+    function openContextMenu(hit) {
+      closeContextMenu();
+      contextTarget = hit.object;
+      const kind = contextTarget.userData.kind;
+      const label = contextTarget.userData.label || 'Objet';
+      const actions = kind === 'npc'
+        ? [['Parler','dialogue'], ['Inspecter','inspect']]
+        : kind === 'animal'
+          ? [['Apprivoiser','tame'], ['Inspecter','inspect']]
+          : kind === 'cabin'
+            ? [['Dormir','sleep'], ['Inspecter','inspect']]
+            : kind === 'campfire'
+              ? [['Cuisiner','cook'], ['Raviver','sleep']]
+              : [['Ramasser','collect'], ['Inspecter','inspect']];
+      document.getElementById('contextCore').textContent = label.slice(0, 2).toUpperCase();
+      actions.forEach(([text, action], index) => {
+        const button = document.createElement('button');
+        button.className = 'context-action';
+        button.textContent = text;
+        button.onclick = () => runContextAction(action);
+        if (index === 0) {
+          button.style.left = '-18px';
+          button.style.top = '78px';
+        } else {
+          button.style.right = '-18px';
+          button.style.top = '78px';
+        }
+        contextMenu.appendChild(button);
+      });
+      const rect = renderer.domElement.getBoundingClientRect();
+      const projected = contextTarget.getWorldPosition(new THREE.Vector3()).project(camera);
+      contextMenu.style.left = `${(projected.x * .5 + .5) * rect.width}px`;
+      contextMenu.style.top = `${(-projected.y * .5 + .5) * rect.height}px`;
+      contextMenu.classList.add('open');
+    }
+
+    function runContextAction(action) {
+      if (action === 'dialogue') openDialogue();
+      else if (action === 'tame') tameAnimal();
+      else if (action === 'sleep') sleep();
+      else if (action === 'cook') {
+        if (state.meat > 0) {
+          state.meat--;
+          state.hunger = Math.min(100, state.hunger + 35);
+          showToast('Plat préparé');
+          save();
+        } else showToast('Il faut de la viande');
+      } else if (action === 'collect') {
+        showToast('Objet ramassé');
+        state.wood++;
+      } else showToast(contextTarget?.userData?.label || 'Objet inspecté');
+      closeContextMenu();
+    }
+
     function refreshInventory() {
       const grid = document.getElementById('inventoryGrid');
       grid.innerHTML = '';
@@ -814,6 +976,7 @@
       state.outfit = document.getElementById('outfitSelect').value;
       state.build = document.getElementById('buildSelect').value;
       state.makeup = document.getElementById('makeupSelect').value;
+      state.textile = document.getElementById('textileSelect').value;
       state.pants = document.getElementById('pantsSelect').value;
       state.shoes = document.getElementById('shoesSelect').value;
       state.accessory = document.getElementById('accessorySelect').value;
@@ -832,6 +995,7 @@
       document.getElementById('outfitSelect').value = state.outfit;
       document.getElementById('buildSelect').value = state.build;
       document.getElementById('makeupSelect').value = state.makeup;
+      document.getElementById('textileSelect').value = state.textile;
       document.getElementById('pantsSelect').value = state.pants;
       document.getElementById('shoesSelect').value = state.shoes;
       document.getElementById('accessorySelect').value = state.accessory;
@@ -843,7 +1007,7 @@
       save();
       showToast('Apparence enregistrée');
     });
-    ['outfitSelect','buildSelect','makeupSelect','pantsSelect','shoesSelect','accessorySelect'].forEach(id => document.getElementById(id).addEventListener('change', () => {
+    ['outfitSelect','textileSelect','buildSelect','makeupSelect','pantsSelect','shoesSelect','accessorySelect'].forEach(id => document.getElementById(id).addEventListener('change', () => {
       updateCustomization();
       save();
     }));
@@ -898,14 +1062,19 @@
       if (e.code === 'Digit3') document.querySelector('[data-weapon="bow"]').click();
       if (e.code === 'KeyC') openPanel('character');
       if (e.code === 'KeyI') { refreshInventory(); openPanel('inventory'); }
-      if (e.code === 'Escape') activePanel ? closePanels() : openPanel('pause');
+      if (e.code === 'Escape') {
+        if (contextMenu.classList.contains('open')) closeContextMenu();
+        else activePanel ? closePanels() : openPanel('pause');
+      }
       if (e.code === 'KeyE') interact();
     });
     addEventListener('keyup', e => keys[e.code] = false);
 
     renderer.domElement.addEventListener('mousedown', e => {
       if (e.button === 0) {
-        attack();
+        const hit = picking.pick(e.clientX, e.clientY);
+        if (hit?.object?.userData?.interactive) openContextMenu(hit);
+        else attack();
       } else if (e.button === 2) {
         dragging = true;
         lastMouse = { x: e.clientX, y: e.clientY };
@@ -913,7 +1082,23 @@
     });
     addEventListener('mouseup', () => dragging = false);
     renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+    renderer.domElement.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'touch') return;
+      const hit = picking.pick(e.clientX, e.clientY);
+      if (hit?.object?.userData?.interactive) {
+        e.preventDefault();
+        openContextMenu(hit);
+      }
+    });
+    document.addEventListener('pointerdown', e => {
+      if (!contextMenu.classList.contains('open')) return;
+      if (!contextMenu.contains(e.target) && e.target !== renderer.domElement) {
+        closeContextMenu();
+      }
+    });
     addEventListener('mousemove', e => {
+      const hoverHit = picking.pick(e.clientX, e.clientY);
+      picking.setHover(hoverHit?.object?.userData?.interactive ? hoverHit : null);
       if (!dragging) return;
       yaw -= (e.clientX - lastMouse.x) * .008;
       pitch -= (e.clientY - lastMouse.y) * .004;
@@ -1165,6 +1350,22 @@
       });
     }
 
+    function updateSeasonalParticles(delta) {
+      if (!seasonalParticles) return;
+      const positions = seasonalParticles.geometry.attributes.position;
+      const type = seasonalParticles.userData.type;
+      for (let i = 0; i < positions.count; i++) {
+        positions.array[i * 3 + 1] -= delta * (type === 'snow' ? 1.2 : 1.8);
+        positions.array[i * 3] += Math.sin(performance.now() * .0005 + i) * delta * .08;
+        if (positions.array[i * 3 + 1] < 0) {
+          positions.array[i * 3 + 1] = 25 + Math.random() * 12;
+          positions.array[i * 3] = (Math.random() - .5) * 90;
+          positions.array[i * 3 + 2] = (Math.random() - .5) * 90;
+        }
+      }
+      positions.needsUpdate = true;
+    }
+
     function updateWorld(delta) {
       dayTime += delta * 2;
       if (dayTime >= 24 * 60) {
@@ -1180,7 +1381,7 @@
       sun.color.setHex(hour >= 17 || hour < 7 ? 0xffc184 : 0xfff1ca);
       const golden = hour >= 17 && hour <= 19;
       const night = hour >= 20 || hour < 5;
-      scene.background.setHex(night ? 0x26324e : golden ? 0xe9a466 : 0x70b8df);
+      scene.background.setHex(night ? activeTheme.night : golden ? 0xe9a466 : activeTheme.sky);
       scene.fog.color.copy(scene.background);
       scene.fog.near = quality === 'low' ? 38 : 55;
       scene.fog.far = quality === 'low' ? 75 : 120;
@@ -1318,11 +1519,14 @@
 
     const savedSettings = JSON.parse(localStorage.getItem('be-fast-settings') || '{}');
     document.getElementById('qualitySelect').value = savedSettings.quality || 'high';
+    document.getElementById('seasonSelect').value = savedSettings.season || 'auto';
     document.getElementById('showHudToggle').checked = savedSettings.showHud !== false;
     document.getElementById('saveSettingsBtn').onclick = () => {
       const quality = document.getElementById('qualitySelect').value;
       const showHud = document.getElementById('showHudToggle').checked;
-      localStorage.setItem('be-fast-settings', JSON.stringify({ quality, showHud }));
+      const season = document.getElementById('seasonSelect').value;
+      localStorage.setItem('be-fast-settings', JSON.stringify({ quality, showHud, season }));
+      activeTheme = applyTheme(season === 'auto' ? seasonForDate() : season);
       window.location.reload();
       ['topbar','clock','coords','crosshair'].forEach(id => {
         document.getElementById(id).style.display = showHud ? '' : 'none';
@@ -1348,6 +1552,7 @@
         updateAnimals(delta);
         updateEnemies(delta);
         updateWorld(delta);
+        updateSeasonalParticles(delta);
         updateInteraction();
         updateProjectiles(delta);
         updateHud();
