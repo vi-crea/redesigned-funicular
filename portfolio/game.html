@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ENVIRON — Le Jeu</title>
+  <title>Be Fast — Le Jeu</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
@@ -240,7 +240,7 @@
   <div id="overlay">
     <div class="overlay-box">
       <div style="font-size: 0.72rem; letter-spacing: 2px; color: #a855f7; text-transform: uppercase; margin-bottom: 12px;">🎮 Projet de Lilaly · BTS SIO SLAM</div>
-      <div class="overlay-title">ENVIRON</div>
+      <div class="overlay-title">BE FAST</div>
       <p class="overlay-sub">
         Tu ne contrôles pas le personnage.<br>
         Tu contrôles <strong>ce qui l'entoure</strong>.<br><br>
@@ -592,8 +592,8 @@ function updateEnemies() {
     const dist = Math.sqrt(dx*dx + dy*dy);
 
     // Chemin de base vers le joueur
-    let mx = dx / dist * e.speed;
-    let my = dy / dist * e.speed;
+    let mx = dist > 0 ? dx / dist * e.speed : 0;
+    let my = dist > 0 ? dy / dist * e.speed : 0;
 
     // Évitement des obstacles solides
     obstacles.forEach(o => {
@@ -871,6 +871,17 @@ canvas.addEventListener('click', e => {
   // Vérifier qu'on ne place pas sur le personnage
   const dx = pos.x - player.x, dy = pos.y - player.y;
   if (Math.sqrt(dx*dx + dy*dy) < 30) return;
+  // Vérifier qu'on ne superpose pas les obstacles
+  const overlaps = obstacles.some(o =>
+    pos.x + def.w / 2 > o.x - o.w / 2 &&
+    pos.x - def.w / 2 < o.x + o.w / 2 &&
+    pos.y + def.h / 2 > o.y - o.h / 2 &&
+    pos.y - def.h / 2 < o.y + o.h / 2
+  );
+  if (overlaps) {
+    spawnParticles(pos.x, pos.y, '#ef4444', 4, 1.5);
+    return;
+  }
 
   obstacles.push({
     x: pos.x, y: pos.y,
@@ -909,6 +920,10 @@ document.addEventListener('keydown', e => {
     if (gameState === 'playing') pauseGame();
     else if (gameState === 'paused') resumeGame();
   }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && gameState === 'playing') pauseGame();
 });
 
 function showWaveBanner(n) {
@@ -1024,6 +1039,10 @@ function triggerGameOver() {
   const seconds = Math.floor(frame / 60);
   const mm = Math.floor(seconds / 60).toString().padStart(2, '0');
   const ss = (seconds % 60).toString().padStart(2, '0');
+  const previousBest = Number(localStorage.getItem('environ-best-score') || 0);
+  const isNewBest = score > previousBest;
+  if (isNewBest) localStorage.setItem('environ-best-score', String(score));
+  const bestScore = Math.max(previousBest, score);
 
   const overlay = document.getElementById('overlay');
   overlay.style.display = 'flex';
@@ -1031,8 +1050,9 @@ function triggerGameOver() {
     <div class="overlay-box">
       <div style="font-size: 2.5rem; margin-bottom: 8px;">💀</div>
       <div class="overlay-title" style="font-size: 2.5rem;">Le survivant est tombé</div>
+      ${isNewBest ? '<div class="score-label" style="color:#facc15;">🏆 Nouveau meilleur score</div>' : ''}
       <div class="score-big">${score}</div>
-      <div class="score-label">Points de score</div>
+      <div class="score-label">Points de score · Meilleur : ${bestScore}</div>
       <div class="stats-row">
         <div class="stat-mini">
           <div class="v">${mm}:${ss}</div>

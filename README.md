@@ -1,4 +1,4 @@
-# 🎮 ENVIRON — Jeu d'Action-Survie Inversé
+# 🎮 BE FAST — Jeu d'Action-Survie Inversé
 
 > **« Tu ne contrôles pas le personnage. Tu contrôles son monde. »**  
 > Projet personnel de **Lilaly** — Candidature en alternance **BTS SIO (Option SLAM)** · 2026
@@ -15,7 +15,7 @@
 ## 💡 Le Concept
 
 Dans la majorité des jeux vidéo, le joueur contrôle directement un personnage.  
-**ENVIRON inverse cette logique** :
+**BE FAST inverse cette logique** :
 
 - Le **survivant** est contrôlé par une **intelligence artificielle autonome** : il analyse les dangers, fuit les ennemis et évite les obstacles.
 - **Vous** contrôlez **l'environnement** autour de lui : vous placez des murs, des pièges électriques et des ventilateurs pour le guider, dévier les vagues d'ennemis et le maintenir en vie le plus longtemps possible.
