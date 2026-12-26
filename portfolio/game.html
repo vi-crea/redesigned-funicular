@@ -187,6 +187,72 @@
     #toast.show { opacity: 1; transform: translate(-50%, 0); }
     #clock { position: fixed; right: 18px; top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; z-index: 4; }
     #coords { position: fixed; right: 18px; bottom: 18px; color: rgba(255,255,255,.6); font-size: 11px; z-index: 4; }
+
+    #mobileControls {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+    }
+    #joystickBase {
+      position: absolute;
+      left: 24px;
+      bottom: 28px;
+      width: 132px;
+      height: 132px;
+      border: 2px solid rgba(255,255,255,.16);
+      border-radius: 50%;
+      background: rgba(10,10,16,.42);
+      pointer-events: auto;
+      touch-action: none;
+    }
+    #joystickStick {
+      position: absolute;
+      left: 41px;
+      top: 41px;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: rgba(168,85,247,.78);
+      border: 2px solid rgba(255,255,255,.42);
+      box-shadow: 0 6px 24px rgba(168,85,247,.35);
+    }
+    #touchActions {
+      position: absolute;
+      right: 24px;
+      bottom: 38px;
+      display: grid;
+      grid-template-columns: repeat(2, 68px);
+      gap: 10px;
+      pointer-events: auto;
+    }
+    .touch-action {
+      height: 68px;
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 50%;
+      background: rgba(10,10,16,.72);
+      color: #fff;
+      font-size: 23px;
+      touch-action: manipulation;
+    }
+    .touch-action.primary-touch { background: rgba(168,85,247,.78); }
+    #cameraTouch {
+      position: absolute;
+      right: 0;
+      top: 90px;
+      width: 55%;
+      height: calc(100% - 260px);
+      pointer-events: auto;
+      touch-action: none;
+    }
+    @media (hover: none), (pointer: coarse) {
+      #mobileControls { display: block; }
+      #hotbar { bottom: 8px; transform: translateX(-50%) scale(.78); }
+      #clock { top: 10px; right: 10px; }
+      #topbar { top: 10px; }
+      #coords { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -204,6 +270,17 @@
     <button class="slot active" data-weapon="sword"><span>1</span><strong>⚔ Épée</strong></button>
     <button class="slot" data-weapon="axe"><span>2</span><strong>🪓 Hache</strong></button>
     <button class="slot" data-weapon="bow"><span>3</span><strong>🏹 Arc</strong></button>
+  </div>
+
+  <div id="mobileControls" aria-label="Contrôles tactiles">
+    <div id="cameraTouch"></div>
+    <div id="joystickBase"><div id="joystickStick"></div></div>
+    <div id="touchActions">
+      <button class="touch-action" id="touchInteract" aria-label="Interagir">E</button>
+      <button class="touch-action primary-touch" id="touchAttack" aria-label="Attaquer">⚔</button>
+      <button class="touch-action" id="touchInventory" aria-label="Inventaire">I</button>
+      <button class="touch-action" id="touchCharacter" aria-label="Personnage">C</button>
+    </div>
   </div>
 
   <div id="dialogue">
@@ -262,6 +339,9 @@
 
     const clock = new THREE.Clock();
     const keys = {};
+    const mobileMove = { x: 0, y: 0 };
+    let cameraTouchId = null;
+    let cameraTouchLast = { x: 0, y: 0 };
     let yaw = Math.PI;
     let pitch = 0.42;
     let dragging = false;
@@ -578,6 +658,80 @@
       lastMouse = { x: e.clientX, y: e.clientY };
     });
 
+    const joystickBase = document.getElementById('joystickBase');
+    const joystickStick = document.getElementById('joystickStick');
+    let joystickPointerId = null;
+
+    function updateJoystick(e) {
+      const rect = joystickBase.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const dx = e.clientX - centerX;
+      const dy = e.clientY - centerY;
+      const radius = rect.width * .36;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+      const scale = distance > radius ? radius / distance : 1;
+      const x = dx * scale;
+      const y = dy * scale;
+      joystickStick.style.transform = `translate(${x}px, ${y}px)`;
+      mobileMove.x = x / radius;
+      mobileMove.y = y / radius;
+    }
+
+    joystickBase.addEventListener('pointerdown', e => {
+      joystickPointerId = e.pointerId;
+      joystickBase.setPointerCapture(e.pointerId);
+      updateJoystick(e);
+    });
+    joystickBase.addEventListener('pointermove', e => {
+      if (e.pointerId === joystickPointerId) updateJoystick(e);
+    });
+    function resetJoystick(e) {
+      if (e.pointerId !== joystickPointerId) return;
+      joystickPointerId = null;
+      joystickStick.style.transform = 'translate(0, 0)';
+      mobileMove.x = 0;
+      mobileMove.y = 0;
+    }
+    joystickBase.addEventListener('pointerup', resetJoystick);
+    joystickBase.addEventListener('pointercancel', resetJoystick);
+
+    const cameraTouch = document.getElementById('cameraTouch');
+    cameraTouch.addEventListener('pointerdown', e => {
+      cameraTouchId = e.pointerId;
+      cameraTouch.setPointerCapture(e.pointerId);
+      cameraTouchLast = { x: e.clientX, y: e.clientY };
+    });
+    cameraTouch.addEventListener('pointermove', e => {
+      if (e.pointerId !== cameraTouchId) return;
+      yaw -= (e.clientX - cameraTouchLast.x) * .009;
+      pitch -= (e.clientY - cameraTouchLast.y) * .004;
+      pitch = Math.max(.18, Math.min(1.05, pitch));
+      cameraTouchLast = { x: e.clientX, y: e.clientY };
+    });
+    cameraTouch.addEventListener('pointerup', e => {
+      if (e.pointerId === cameraTouchId) cameraTouchId = null;
+    });
+    cameraTouch.addEventListener('pointercancel', () => cameraTouchId = null);
+
+    document.getElementById('touchAttack').addEventListener('pointerdown', e => {
+      e.preventDefault();
+      attack();
+    });
+    document.getElementById('touchInteract').addEventListener('pointerdown', e => {
+      e.preventDefault();
+      interact();
+    });
+    document.getElementById('touchInventory').addEventListener('pointerdown', e => {
+      e.preventDefault();
+      refreshInventory();
+      openPanel('inventory');
+    });
+    document.getElementById('touchCharacter').addEventListener('pointerdown', e => {
+      e.preventDefault();
+      openPanel('character');
+    });
+
     function attack() {
       if (attackCooldown > 0) return;
       attackCooldown = selectedWeapon === 'bow' ? .55 : .35;
@@ -686,7 +840,9 @@
       if (keys.KeyS) move.add(forward);
       if (keys.KeyA) move.add(right).multiplyScalar(-1);
       if (keys.KeyD) move.add(right);
-      const sprint = (keys.ShiftLeft || keys.ShiftRight) && state.stamina > 2;
+      if (Math.abs(mobileMove.x) > .08) move.add(right).multiplyScalar(mobileMove.x);
+      if (Math.abs(mobileMove.y) > .08) move.add(forward).multiplyScalar(-mobileMove.y);
+      const sprint = (keys.ShiftLeft || keys.ShiftRight || Math.sqrt(mobileMove.x * mobileMove.x + mobileMove.y * mobileMove.y) > .82) && state.stamina > 2;
       const speed = sprint ? 6.5 : 3.6;
       if (move.lengthSq() > 0) {
         move.normalize();
