@@ -4,6 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BE FAST — Open World</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap');
     :root {
@@ -350,6 +358,22 @@
     .tutorial-row strong { color: #fff; }
     .settings-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
     .settings-row input { accent-color: #a855f7; }
+    #debugPanel {
+      position: fixed;
+      left: 18px;
+      bottom: 18px;
+      width: 260px;
+      display: none;
+      z-index: 32;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 14px;
+      background: rgba(8,10,18,.88);
+      backdrop-filter: blur(14px);
+      padding: 12px;
+    }
+    #debugPanel.open { display: block; }
+    #debugPanel label { display: grid; grid-template-columns: 1fr 90px; align-items: center; gap: 8px; color: #cbd5e1; font-size: 11px; margin: 7px 0; }
+    #debugPanel input { width: 90px; }
 
     #contextMenu {
       position: fixed;
@@ -495,7 +519,7 @@
   <div id="settingsPanel">
     <div class="menu-panel">
       <div class="panel-head"><h2>Options</h2><button class="ui-btn close-btn" id="closeSettings">×</button></div>
-      <div class="settings-row"><label for="qualitySelect">Qualité graphique</label><select id="qualitySelect"><option value="low">Low</option><option value="medium">Medium</option><option value="high" selected>High</option></select></div>
+      <div class="settings-row"><label for="qualitySelect">Qualité graphique</label><select id="qualitySelect"><option value="low">Mobile</option><option value="medium">Medium</option><option value="high" selected>Desktop</option></select></div>
       <div class="settings-row"><label for="seasonSelect">Thème saisonnier</label><select id="seasonSelect"><option value="auto">Automatique</option><option value="winter">Noël / Hiver</option><option value="valentines">Saint-Valentin</option><option value="spring">Printemps</option><option value="summer">Été</option><option value="halloween">Halloween</option><option value="default">Automne</option></select></div>
       <div class="settings-row"><label for="showHudToggle">Afficher les informations</label><input id="showHudToggle" type="checkbox" checked></div>
       <button class="ui-btn primary" id="saveSettingsBtn">Enregistrer</button>
@@ -606,12 +630,21 @@
     </div>
   </div>
   <div id="toast"></div>
+  <div id="debugPanel">
+    <strong style="font-size:12px">Alignement debug · F3</strong>
+    <label>Pied offset <input id="debugFoot" type="range" min="-0.30" max="0.30" step="0.01" value="0"></label>
+    <label>Main X <input id="debugHandX" type="range" min="-1" max="1" step="0.02" value="0.12"></label>
+    <label>Main Y <input id="debugHandY" type="range" min="-2" max="1" step="0.02" value="-0.78"></label>
+    <label>Caméra <input id="debugCamera" type="range" min="3" max="9" step="0.1" value="5.8"></label>
+  </div>
   <div id="contextMenu" aria-label="Actions contextuelles">
     <button class="context-core" id="contextCore" aria-label="Objet sélectionné">✦</button>
   </div>
 
   <script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+    import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';
+    import { AssetLoader } from '../src/assets/assetLoader.js';
     import { createModularCharacter, equipWeapon, animateModularCharacter } from './js/character.js?v=season1';
     import { createTerrain, addProceduralTrees, terrainHeight } from './js/world.js?v=season1';
     import { createProceduralTextures } from './js/textureManager.js';
@@ -626,13 +659,33 @@
     const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 180);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = .92;
     let initialQuality = 'high';
     try { initialQuality = JSON.parse(localStorage.getItem('be-fast-settings') || '{}').quality || 'high'; } catch (_) {}
     renderer.setPixelRatio(initialQuality === 'low' ? 1 : initialQuality === 'medium' ? Math.min(devicePixelRatio, 1.25) : Math.min(devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    if (initialQuality === 'low') renderer.shadowMap.enabled = false;
     game.appendChild(renderer.domElement);
     const picking = new PickingSystem(camera, renderer, scene, 6);
+    const assetLoader = new AssetLoader(renderer);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const roomEnvironment = new RoomEnvironment();
+    scene.environment = pmrem.fromScene(roomEnvironment, 0.04).texture;
+    pmrem.dispose();
+
+    const manifestUrl = new URL('../public/assets/manifest.json', import.meta.url);
+    await assetLoader.loadManifest(manifestUrl.href);
+    assetLoader.loadEnvironment('env_hdri', null).then(environmentTexture => {
+      if (environmentTexture?.isTexture) {
+        const hdrPmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = hdrPmrem.fromEquirectangular(environmentTexture).texture;
+        hdrPmrem.dispose();
+      }
+    });
 
     const textures = createProceduralTextures(initialQuality);
     const savedSeason = JSON.parse(localStorage.getItem('be-fast-settings') || '{}').season || 'auto';
@@ -789,6 +842,18 @@
     equipWeapon(player, selectedWeapon);
     scene.add(player);
 
+    async function equipExternalWeapon(name) {
+      const key = name === 'axe' ? 'weapon_axe' : name === 'bow' ? 'weapon_bow' : 'weapon_sword';
+      const external = await assetLoader.loadModel(key, () => null);
+      if (!external.userData.fallback && player.userData.handSocket) {
+        if (player.userData.weapon) player.userData.weaponRoot.remove(player.userData.weapon);
+        external.scale.setScalar(name === 'bow' ? .55 : .7);
+        player.userData.handSocket.add(external);
+        player.userData.weapon = external;
+      }
+    }
+    equipExternalWeapon(selectedWeapon);
+
     const npc = createCharacter(0xf97316, 'Lina', true);
     npc.position.set(5, 0, 5);
     npc.userData.kind = 'npc';
@@ -798,6 +863,16 @@
     npcObjects.push(npc);
 
     const trees = addProceduralTrees(scene, quality, textures);
+    assetLoader.loadModel('tree_pine', () => null).then(externalPine => {
+      if (!externalPine.userData.fallback) {
+        externalPine.scale.setScalar(.7);
+        externalPine.position.set(22, terrainHeight(22, -12), -12);
+        externalPine.userData.interactive = true;
+        externalPine.userData.kind = 'tree';
+        externalPine.userData.label = 'Pin';
+        scene.add(externalPine);
+      }
+    });
 
     const campfire = new THREE.Group();
     for (let i = 0; i < 5; i++) {
@@ -813,6 +888,16 @@
     campfire.userData.kind = 'campfire';
     campfire.userData.label = 'Feu';
     scene.add(campfire);
+    assetLoader.loadModel('prop_glass', () => null).then(glass => {
+      if (!glass.userData.fallback) {
+        glass.scale.setScalar(.7);
+        glass.position.set(15.5, terrainHeight(15.5, -3.5) + .55, -3.5);
+        glass.userData.interactive = true;
+        glass.userData.kind = 'glass';
+        glass.userData.label = 'Verre';
+        scene.add(glass);
+      }
+    });
 
     const animals = [];
     function createAnimal(x, z) {
@@ -957,6 +1042,7 @@
           item.equipped = true;
           selectedWeapon = item.id;
           equipWeapon(player, selectedWeapon);
+          equipExternalWeapon(selectedWeapon);
           document.querySelectorAll('.slot').forEach(slot => slot.classList.toggle('active', slot.dataset.weapon === item.id));
           refreshInventory();
           save();
@@ -1051,6 +1137,7 @@
       if (!item || !item.owned) { showToast('Cette arme est verrouillée'); return; }
       selectedWeapon = weapon;
       equipWeapon(player, selectedWeapon);
+      equipExternalWeapon(selectedWeapon);
       document.querySelectorAll('.slot').forEach(s => s.classList.toggle('active', s === slot));
     });
 
@@ -1067,6 +1154,10 @@
         else activePanel ? closePanels() : openPanel('pause');
       }
       if (e.code === 'KeyE') interact();
+      if (e.code === 'F3') {
+        e.preventDefault();
+        document.getElementById('debugPanel').classList.toggle('open');
+      }
     });
     addEventListener('keyup', e => keys[e.code] = false);
 
@@ -1308,7 +1399,7 @@
           player.position.x = nextX;
           player.position.z = nextZ;
         }
-        player.position.y = terrainHeight(player.position.x, player.position.z) + .02;
+        player.position.y = terrainHeight(player.position.x, player.position.z) + .02 + (player.userData.debugFootOffset || 0);
         player.rotation.y = Math.atan2(move.x, move.z);
         animateModularCharacter(player, delta, move, sprint, attackCooldown > 0);
         if (sprint) state.stamina = Math.max(0, state.stamina - 20 * delta);
@@ -1416,7 +1507,8 @@
 
     function updateCamera() {
       const target = player.position.clone().add(new THREE.Vector3(0, 1.5, 0));
-      const distance = selectedWeapon === 'bow' ? 4.6 : 5.8;
+      const debugDistance = Number(document.getElementById('debugCamera').value);
+      const distance = selectedWeapon === 'bow' ? 4.6 : debugDistance;
       const offset = new THREE.Vector3(
         Math.sin(yaw) * distance * Math.cos(pitch),
         Math.sin(pitch) * distance,
@@ -1543,6 +1635,16 @@
         if (element) element.style.display = 'none';
       });
     }
+
+    document.getElementById('debugFoot').addEventListener('input', e => {
+      player.userData.debugFootOffset = Number(e.target.value);
+    });
+    document.getElementById('debugHandX').addEventListener('input', e => {
+      if (player.userData.handSocket) player.userData.handSocket.position.x = Number(e.target.value);
+    });
+    document.getElementById('debugHandY').addEventListener('input', e => {
+      if (player.userData.handSocket) player.userData.handSocket.position.y = Number(e.target.value);
+    });
 
     function animate() {
       requestAnimationFrame(animate);

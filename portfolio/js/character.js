@@ -61,6 +61,33 @@ export function createModularCharacter(options = {}) {
   hairMesh.scale.set(1, .72, 1);
   group.add(hairMesh);
 
+  const eyeWhite = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: .38 });
+  const iris = new THREE.MeshStandardMaterial({ color: 0x3d2518, roughness: .32 });
+  const pupil = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: .25 });
+  [-.12, .12].forEach(x => {
+    const eye = limb(new THREE.SphereGeometry(.055, 12, 8), eyeWhite, new THREE.Vector3(x, 2.72, .315));
+    eye.scale.set(1.18, .82, .42);
+    group.add(eye);
+    const irisMesh = limb(new THREE.SphereGeometry(.026, 10, 8), iris, new THREE.Vector3(x, 2.72, .36));
+    irisMesh.scale.set(1, 1, .35);
+    group.add(irisMesh);
+    const pupilMesh = limb(new THREE.SphereGeometry(.012, 8, 6), pupil, new THREE.Vector3(x, 2.72, .375));
+    group.add(pupilMesh);
+  });
+  const browMaterial = new THREE.MeshStandardMaterial({ color: HAIR[state.hair] || HAIR.dark, roughness: .8 });
+  [-.12, .12].forEach(x => {
+    const brow = limb(new THREE.BoxGeometry(.14, .018, .018), browMaterial, new THREE.Vector3(x, 2.81, .33));
+    brow.rotation.z = x < 0 ? -.08 : .08;
+    group.add(brow);
+  });
+  const nose = limb(new THREE.SphereGeometry(.035, 10, 8), skin, new THREE.Vector3(0, 2.64, .355));
+  nose.scale.set(.75, 1.15, .6);
+  group.add(nose);
+  const mouth = limb(new THREE.TorusGeometry(.08, .012, 6, 18, Math.PI), new THREE.MeshStandardMaterial({ color: 0x9b4b55, roughness: .65 }), new THREE.Vector3(0, 2.54, .345));
+  mouth.rotation.z = Math.PI;
+  mouth.scale.set(1, .58, .45);
+  group.add(mouth);
+
   if (state.makeup && state.makeup !== 'none') {
     const makeupColors = { pink: 0xec4899, purple: 0xa855f7, gold: 0xfbbf24, dark: 0x27272a };
     const makeup = limb(new THREE.TorusGeometry(.12, .018, 6, 16, Math.PI), new THREE.MeshStandardMaterial({ color: makeupColors[state.makeup] }), new THREE.Vector3(0, 2.66, .31));
@@ -108,6 +135,7 @@ export function createModularCharacter(options = {}) {
   group.add(legPivotL, legPivotR);
 
   const weaponRoot = new THREE.Group();
+  weaponRoot.name = 'handSocket';
   weaponRoot.position.set(.12, -.78, .08);
   armPivotR.add(weaponRoot);
 
@@ -117,10 +145,18 @@ export function createModularCharacter(options = {}) {
     legPivotL,
     legPivotR,
     weaponRoot,
+    handSocket: weaponRoot,
     weapon: null,
     action: 'idle',
     actionBlend: 1
   };
+
+  group.updateMatrixWorld(true);
+  const feetBox = new THREE.Box3().setFromObject(group);
+  if (Number.isFinite(feetBox.min.y)) {
+    group.position.y -= feetBox.min.y;
+    group.updateMatrixWorld(true);
+  }
 
   const groundGlow = limb(
     new THREE.CircleGeometry(.72, 24),

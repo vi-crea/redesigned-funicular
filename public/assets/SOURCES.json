@@ -1,0 +1,8 @@
+{
+  "models/characters/player.glb": {
+    "source": "https://threejs.org/examples/models/gltf/Soldier.glb",
+    "license": "Three.js example asset / verify upstream license before commercial use",
+    "mode": "placeholder-or-existing"
+  },
+  "placeholderAssets": "Generated locally as minimal valid GLB 2.0 and RGBE/HDR placeholders."
+}

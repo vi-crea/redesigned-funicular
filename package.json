@@ -1,0 +1,13 @@
+{
+  "name": "be-fast",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "python3 -m http.server 4173 --directory .",
+    "assets:demo": "node scripts/fetch-demo-assets.mjs",
+    "assets:demo:offline": "node scripts/fetch-demo-assets.mjs --offline",
+    "build": "node scripts/build.mjs",
+    "test:fallback": "node scripts/test-fallback.mjs",
+    "serve": "python3 -m http.server 4173 --directory dist"
+  }
+}

@@ -159,12 +159,25 @@ export function addProceduralTrees(scene, quality = 'high', textures = null) {
     trunk.position.y = 1.2 * scale;
     trunk.castShadow = true;
     const crown = new THREE.Mesh(
-      new THREE.ConeGeometry(1.55 * scale, 3.7 * scale, 10),
-      new THREE.MeshStandardMaterial({ color: i % 3 === 0 ? 0x3f7542 : i % 3 === 1 ? 0x4d8045 : 0x2f6638, roughness: .9, map: textures?.leaf || null, bumpMap: textures?.leaf || null, bumpScale: .06 })
+      new THREE.IcosahedronGeometry(1.55 * scale, 1),
+      new THREE.MeshStandardMaterial({
+        color: i % 3 === 0 ? 0x668f4e : i % 3 === 1 ? 0x739c55 : 0x557b43,
+        roughness: .88,
+        map: textures?.leaf || null,
+        bumpMap: textures?.leaf || null,
+        bumpScale: .035
+      })
     );
     crown.position.y = 3.55 * scale;
+    crown.scale.set(1, .82, 1);
     crown.castShadow = true;
-    group.add(trunk, crown);
+    const crownLeft = crown.clone();
+    crownLeft.position.set(-.55 * scale, 3.15 * scale, .12 * scale);
+    crownLeft.scale.set(.72, .64, .72);
+    const crownRight = crown.clone();
+    crownRight.position.set(.55 * scale, 3.25 * scale, -.08 * scale);
+    crownRight.scale.set(.68, .62, .68);
+    group.add(trunk, crown, crownLeft, crownRight);
     group.position.set(x, terrainHeight(x, z), z);
     group.rotation.y = i * 1.37;
     group.userData.interactive = true;
