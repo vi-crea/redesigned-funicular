@@ -187,6 +187,84 @@
     #toast.show { opacity: 1; transform: translate(-50%, 0); }
     #clock { position: fixed; right: 18px; top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; z-index: 4; }
     #coords { position: fixed; right: 18px; bottom: 18px; color: rgba(255,255,255,.6); font-size: 11px; z-index: 4; }
+    body.menu-open #topbar,
+    body.menu-open #crosshair,
+    body.menu-open #hotbar,
+    body.menu-open #clock,
+    body.menu-open #coords,
+    body.menu-open #interact,
+    body.menu-open #mobileControls { display: none !important; }
+
+    #mainMenu, #tutorialPanel, #settingsPanel {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 20%, rgba(168,85,247,.22), transparent 38%),
+        linear-gradient(135deg, rgba(5,7,12,.88), rgba(10,12,20,.78));
+      backdrop-filter: blur(10px);
+    }
+    #tutorialPanel, #settingsPanel { display: none; }
+    .menu-box {
+      width: min(720px, calc(100vw - 28px));
+      max-height: calc(100vh - 28px);
+      overflow: auto;
+      text-align: center;
+      padding: 28px;
+    }
+    .menu-logo {
+      margin: 0 0 8px;
+      font-size: clamp(48px, 11vw, 92px);
+      line-height: .9;
+      letter-spacing: -5px;
+      background: linear-gradient(135deg, #fff 20%, #c084fc 60%, #ec4899);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .menu-tagline { color: #94a3b8; margin: 14px 0 28px; }
+    .menu-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .menu-action {
+      min-height: 58px;
+      border: 1px solid rgba(255,255,255,.13);
+      border-radius: 12px;
+      background: rgba(255,255,255,.06);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .menu-action.primary { grid-column: 1 / -1; background: linear-gradient(135deg, #a855f7, #ec4899); border: none; font-size: 18px; }
+    .menu-action:hover { border-color: #a855f7; transform: translateY(-1px); }
+    .menu-panel {
+      width: min(620px, calc(100vw - 28px));
+      max-height: calc(100vh - 28px);
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel);
+      padding: 22px;
+      text-align: left;
+      box-shadow: 0 25px 90px rgba(0,0,0,.55);
+    }
+    .menu-panel h2 { margin: 0 0 16px; }
+    .tutorial-list { display: grid; gap: 10px; margin-bottom: 18px; }
+    .tutorial-row {
+      display: grid;
+      grid-template-columns: 82px 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: 10px;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 10px;
+      color: #cbd5e1;
+    }
+    .tutorial-row strong { color: #fff; }
+    .settings-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .settings-row input { accent-color: #a855f7; }
 
     #mobileControls {
       display: none;
@@ -255,8 +333,44 @@
     }
   </style>
 </head>
-<body>
+<body class="menu-open">
   <div id="game"></div>
+  <div id="mainMenu">
+    <div class="menu-box">
+      <h1 class="menu-logo">BE FAST</h1>
+      <p class="menu-tagline">Explore. Survis. Fais tes propres choix.</p>
+      <div class="menu-actions">
+        <button class="menu-action primary" id="playBtn">▶ Jouer</button>
+        <button class="menu-action" id="menuCharacterBtn">🎭 Créer / modifier le personnage</button>
+        <button class="menu-action" id="menuTutorialBtn">📘 Tutoriel</button>
+        <button class="menu-action" id="menuSettingsBtn">⚙ Options</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tutorialPanel">
+    <div class="menu-panel">
+      <div class="panel-head"><h2>Tutoriel</h2><button class="ui-btn close-btn" id="closeTutorial">×</button></div>
+      <div class="tutorial-list">
+        <div class="tutorial-row"><strong>Ordinateur</strong><span>ZQSD pour bouger · Shift pour courir · Souris + clic droit pour regarder.</span></div>
+        <div class="tutorial-row"><strong>Mobile</strong><span>Joystick pour bouger · Zone droite pour tourner la caméra.</span></div>
+        <div class="tutorial-row"><strong>Attaque</strong><span>Clic gauche ou bouton tactile ⚔ · Choisis une arme avec 1, 2, 3.</span></div>
+        <div class="tutorial-row"><strong>Interactions</strong><span>Approche Lina, la maison ou un animal puis utilise E ou le bouton tactile E.</span></div>
+        <div class="tutorial-row"><strong>Survie</strong><span>Chasse pour manger, dors dans la maison, apprivoise les animaux et évite les sangliers.</span></div>
+      </div>
+      <button class="ui-btn primary" id="tutorialPlayBtn">Commencer l'aventure</button>
+    </div>
+  </div>
+
+  <div id="settingsPanel">
+    <div class="menu-panel">
+      <div class="panel-head"><h2>Options</h2><button class="ui-btn close-btn" id="closeSettings">×</button></div>
+      <div class="settings-row"><label for="qualitySelect">Qualité graphique</label><select id="qualitySelect"><option value="low">Économique</option><option value="high" selected>Élevée</option></select></div>
+      <div class="settings-row"><label for="showHudToggle">Afficher les informations</label><input id="showHudToggle" type="checkbox" checked></div>
+      <button class="ui-btn primary" id="saveSettingsBtn">Enregistrer</button>
+    </div>
+  </div>
+
   <div id="crosshair"></div>
   <div id="topbar">
     <div class="bar-card"><div class="bar-label">Health</div><div class="bar-track"><div id="health" class="bar-fill"></div></div></div>
@@ -354,6 +468,7 @@
     let attackCooldown = 0;
     let bowCooldown = 0;
     let saveTimer = 0;
+    let gameStarted = false;
 
     const state = {
       name: 'Ari',
@@ -630,6 +745,7 @@
 
     addEventListener('keydown', e => {
       keys[e.code] = true;
+      if (!gameStarted) return;
       if (e.code === 'Digit1') document.querySelector('[data-weapon="sword"]').click();
       if (e.code === 'Digit2') document.querySelector('[data-weapon="axe"]').click();
       if (e.code === 'Digit3') document.querySelector('[data-weapon="bow"]').click();
@@ -988,28 +1104,102 @@
       document.getElementById('coords').textContent = `Niv. ${state.level} · 🪙 ${state.coins} · XP ${state.xp}`;
     }
 
+    const mainMenu = document.getElementById('mainMenu');
+    const tutorialPanel = document.getElementById('tutorialPanel');
+    const settingsPanel = document.getElementById('settingsPanel');
+    const characterPanel = document.getElementById('character');
+
+    function startGame() {
+      gameStarted = true;
+      document.body.classList.remove('menu-open');
+      mainMenu.style.display = 'none';
+      tutorialPanel.style.display = 'none';
+      settingsPanel.style.display = 'none';
+      characterPanel.style.zIndex = '10';
+      closePanels();
+    }
+
+    document.getElementById('playBtn').onclick = startGame;
+    document.getElementById('tutorialPlayBtn').onclick = startGame;
+
+    document.getElementById('menuCharacterBtn').onclick = () => {
+      mainMenu.style.display = 'none';
+      characterPanel.style.zIndex = '31';
+      openPanel('character');
+    };
+    document.getElementById('menuTutorialBtn').onclick = () => {
+      mainMenu.style.display = 'none';
+      tutorialPanel.style.display = 'flex';
+    };
+    document.getElementById('menuSettingsBtn').onclick = () => {
+      mainMenu.style.display = 'none';
+      settingsPanel.style.display = 'flex';
+    };
+    document.getElementById('closeTutorial').onclick = () => {
+      tutorialPanel.style.display = 'none';
+      mainMenu.style.display = 'flex';
+    };
+    document.getElementById('closeSettings').onclick = () => {
+      settingsPanel.style.display = 'none';
+      mainMenu.style.display = 'flex';
+    };
+
+    document.querySelector('[data-close="character"]').addEventListener('click', () => {
+      if (!gameStarted) {
+        characterPanel.style.zIndex = '10';
+        characterPanel.style.display = 'none';
+        mainMenu.style.display = 'flex';
+      }
+    });
+
+    const savedSettings = JSON.parse(localStorage.getItem('be-fast-settings') || '{}');
+    document.getElementById('qualitySelect').value = savedSettings.quality || 'high';
+    document.getElementById('showHudToggle').checked = savedSettings.showHud !== false;
+    document.getElementById('saveSettingsBtn').onclick = () => {
+      const quality = document.getElementById('qualitySelect').value;
+      const showHud = document.getElementById('showHudToggle').checked;
+      localStorage.setItem('be-fast-settings', JSON.stringify({ quality, showHud }));
+      renderer.setPixelRatio(quality === 'low' ? 1 : Math.min(devicePixelRatio, 2));
+      ['topbar','clock','coords','crosshair'].forEach(id => {
+        document.getElementById(id).style.display = showHud ? '' : 'none';
+      });
+      settingsPanel.style.display = 'none';
+      mainMenu.style.display = 'flex';
+      showToast('Options enregistrées');
+    };
+
+    if (savedSettings.quality === 'low') renderer.setPixelRatio(1);
+    if (savedSettings.showHud === false) {
+      ['topbar','clock','coords','crosshair'].forEach(id => {
+        const element = document.getElementById(id);
+        if (element) element.style.display = 'none';
+      });
+    }
+
     function animate() {
       requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), .05);
-      updatePlayer(delta);
-      updateAnimals(delta);
-      updateEnemies(delta);
-      updateWorld(delta);
-      updateInteraction();
-      updateCamera();
-      updateProjectiles(delta);
-      updateHud();
-      attackCooldown = Math.max(0, attackCooldown - delta);
-      bowCooldown = Math.max(0, bowCooldown - delta);
-      saveTimer += delta;
-      if (saveTimer > 5) { saveTimer = 0; save(); }
-      if (state.health <= 0) {
-        state.health = 50;
-        state.hunger = 50;
-        player.position.set(0, 0, 8);
-        showToast('Tu t’es réveillé près de ta maison');
-        save();
+      if (gameStarted) {
+        updatePlayer(delta);
+        updateAnimals(delta);
+        updateEnemies(delta);
+        updateWorld(delta);
+        updateInteraction();
+        updateProjectiles(delta);
+        updateHud();
+        attackCooldown = Math.max(0, attackCooldown - delta);
+        bowCooldown = Math.max(0, bowCooldown - delta);
+        saveTimer += delta;
+        if (saveTimer > 5) { saveTimer = 0; save(); }
+        if (state.health <= 0) {
+          state.health = 50;
+          state.hunger = 50;
+          player.position.set(0, 0, 8);
+          showToast('Tu t’es réveillé près de ta maison');
+          save();
+        }
       }
+      updateCamera();
     }
 
     applyCustomizationControls();
