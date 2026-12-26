@@ -28,7 +28,7 @@
       top: 18px;
       left: 50%;
       transform: translateX(-50%);
-      width: min(720px, calc(100vw - 28px));
+      width: min(760px, calc(100vw - 28px));
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
       gap: 8px;
@@ -36,11 +36,12 @@
       z-index: 4;
     }
     .bar-card {
-      background: var(--panel);
-      border: 1px solid var(--line);
+      background: rgba(8, 10, 18, .76);
+      border: 1px solid rgba(255,255,255,.12);
       border-radius: 12px;
-      padding: 9px 12px;
-      backdrop-filter: blur(8px);
+      padding: 8px 10px;
+      backdrop-filter: blur(14px) saturate(1.2);
+      box-shadow: 0 10px 30px rgba(0,0,0,.16);
     }
     .bar-label { color: #94a3b8; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; }
     .bar-track { height: 7px; margin-top: 6px; background: rgba(255,255,255,.09); border-radius: 99px; overflow: hidden; }
@@ -269,7 +270,7 @@
       transition: .25s;
     }
     #toast.show { opacity: 1; transform: translate(-50%, 0); }
-    #clock { position: fixed; right: 18px; top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; z-index: 4; }
+    #clock { position: fixed; right: 18px; top: 18px; min-width: 116px; text-align: center; background: rgba(8,10,18,.76); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 9px 12px; z-index: 4; backdrop-filter: blur(14px); }
     #coords { position: fixed; right: 18px; bottom: 18px; color: rgba(255,255,255,.6); font-size: 11px; z-index: 4; }
     body.menu-open #topbar,
     body.menu-open #crosshair,
@@ -410,9 +411,9 @@
     }
     @media (hover: none), (pointer: coarse) {
       #mobileControls { display: block; }
-      #hotbar { bottom: 8px; transform: translateX(-50%) scale(.78); }
-      #clock { top: 10px; right: 10px; }
-      #topbar { top: 10px; }
+      #hotbar { bottom: 8px; transform: translateX(-50%) scale(.72); }
+      #clock { top: 10px; right: 10px; min-width: auto; font-size: 11px; }
+      #topbar { top: 10px; width: calc(100vw - 150px); left: 10px; transform: none; }
       #coords { display: none; }
     }
   </style>
@@ -449,7 +450,7 @@
   <div id="settingsPanel">
     <div class="menu-panel">
       <div class="panel-head"><h2>Options</h2><button class="ui-btn close-btn" id="closeSettings">×</button></div>
-      <div class="settings-row"><label for="qualitySelect">Qualité graphique</label><select id="qualitySelect"><option value="low">Économique</option><option value="high" selected>Élevée</option></select></div>
+      <div class="settings-row"><label for="qualitySelect">Qualité graphique</label><select id="qualitySelect"><option value="low">Low</option><option value="medium">Medium</option><option value="high" selected>High</option></select></div>
       <div class="settings-row"><label for="showHudToggle">Afficher les informations</label><input id="showHudToggle" type="checkbox" checked></div>
       <button class="ui-btn primary" id="saveSettingsBtn">Enregistrer</button>
     </div>
@@ -528,6 +529,15 @@
         <label class="field">Maquillage
           <select id="makeupSelect"><option value="none">Naturel</option><option value="pink">Rose lumineux</option><option value="purple">Violet</option><option value="gold">Doré</option><option value="dark">Sourcils intenses</option></select>
         </label>
+        <label class="field">Pantalon
+          <select id="pantsSelect"><option value="blue">Bleu</option><option value="beige">Beige</option><option value="black">Noir</option></select>
+        </label>
+        <label class="field">Chaussures
+          <select id="shoesSelect"><option value="dark">Noires</option><option value="white">Blanches</option><option value="brown">Marron</option></select>
+        </label>
+        <label class="field">Accessoire
+          <select id="accessorySelect"><option value="none">Aucun</option><option value="glasses">Lunettes</option><option value="scarf">Écharpe</option></select>
+        </label>
       </div>
     </div>
   </div>
@@ -550,6 +560,8 @@
 
   <script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+    import { createModularCharacter, equipWeapon, animateModularCharacter } from './js/character.js';
+    import { createTerrain, addProceduralTrees, terrainHeight } from './js/world.js';
 
     const game = document.getElementById('game');
     const scene = new THREE.Scene();
@@ -559,7 +571,9 @@
     const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 180);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(innerWidth, innerHeight);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    let initialQuality = 'high';
+    try { initialQuality = JSON.parse(localStorage.getItem('be-fast-settings') || '{}').quality || 'high'; } catch (_) {}
+    renderer.setPixelRatio(initialQuality === 'low' ? 1 : initialQuality === 'medium' ? Math.min(devicePixelRatio, 1.25) : Math.min(devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     game.appendChild(renderer.domElement);
@@ -582,6 +596,7 @@
     let bowCooldown = 0;
     let saveTimer = 0;
     let gameStarted = false;
+    let cameraShake = 0;
 
     const state = {
       name: 'Ari',
@@ -589,6 +604,9 @@
       skin: 'warm',
       makeup: 'none',
       outfit: 'violet',
+      pants: 'blue',
+      shoes: 'dark',
+      accessory: 'none',
       build: 'normal',
       health: 100,
       hunger: 100,
@@ -626,13 +644,16 @@
     sun.shadow.camera.bottom = -45;
     scene.add(sun);
 
-    const ground = new THREE.Mesh(
-      new THREE.CircleGeometry(75, 64),
-      new THREE.MeshStandardMaterial({ color: 0x78a95e, roughness: 1 })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    scene.add(ground);
+    let quality = savedSettingsForWorld();
+    const ground = createTerrain(scene, quality);
+
+    function savedSettingsForWorld() {
+      try {
+        return JSON.parse(localStorage.getItem('be-fast-settings') || '{}').quality || 'high';
+      } catch (_) {
+        return 'high';
+      }
+    }
 
     function mat(color) { return new THREE.MeshStandardMaterial({ color, roughness: .8 }); }
     function mesh(geometry, material, position, cast = true) {
@@ -662,49 +683,19 @@
 
     const npcObjects = [];
     function createCharacter(color = 0xa855f7, name = 'Ari', npc = false) {
-      const group = new THREE.Group();
-      const buildScale = state.build === 'light' ? .88 : state.build === 'strong' ? 1.12 : 1;
-      group.scale.setScalar(buildScale);
-      const body = new THREE.Mesh(new THREE.CapsuleGeometry(.38, .9, 4, 8), mat(color));
-      body.position.y = 1.15;
-      body.castShadow = true;
-      group.add(body);
-      const skinColors = { porcelain: 0xf4d8c3, fair: 0xddb08a, warm: 0xc98a63, brown: 0x95613f, deep: 0x583526 };
-      const head = new THREE.Mesh(new THREE.SphereGeometry(.36, 16, 12), mat(skinColors[state.skin] || skinColors.warm));
-      head.position.y = 2.15;
-      head.castShadow = true;
-      group.add(head);
-      if (state.makeup !== 'none') {
-        const makeupColors = { pink: 0xec4899, purple: 0xa855f7, gold: 0xfbbf24, dark: 0x27272a };
-        const makeup = new THREE.Mesh(new THREE.TorusGeometry(.12, .018, 6, 16, Math.PI), mat(makeupColors[state.makeup]));
-        makeup.position.set(0, 2.08, .33);
-        makeup.rotation.z = Math.PI;
-        group.add(makeup);
-      }
-      const hairColors = { dark: 0x3b2a22, blonde: 0xd8b36a, pink: 0xe879f9, white: 0xe5e7eb };
-      const hair = new THREE.Mesh(new THREE.SphereGeometry(.38, 16, 8, 0, Math.PI * 2, 0, Math.PI * .45), mat(hairColors[state.hair]));
-      hair.position.y = 2.28;
-      group.add(hair);
-      const legGeo = new THREE.CapsuleGeometry(.12, .65, 3, 6);
-      const legL = new THREE.Mesh(legGeo, mat(0x263244));
-      legL.position.set(-.18, .42, 0);
-      const legR = legL.clone();
-      legR.position.x = .18;
-      group.add(legL, legR);
-      const groundGlow = new THREE.Mesh(
-        new THREE.CircleGeometry(.72, 24),
-        new THREE.MeshBasicMaterial({ color: 0xe9d5ff, transparent: true, opacity: .45, depthWrite: false })
-      );
-      groundGlow.rotation.x = -Math.PI / 2;
-      groundGlow.position.y = .02;
-      group.add(groundGlow);
-      group.userData = { name, npc, legL, legR };
-      return group;
+      const characterState = npc
+        ? { ...state, outfit: 'red', accessory: 'none' }
+        : state;
+      const character = createModularCharacter({ state: characterState });
+      character.userData.name = name;
+      character.userData.npc = npc;
+      return character;
     }
 
     const outfitColors = { violet: 0xa855f7, green: 0x22c55e, blue: 0x3b82f6, red: 0xef4444 };
     let player = createCharacter(outfitColors[state.outfit], state.name);
     player.position.set(state.position.x, 0, state.position.z);
+    equipWeapon(player, selectedWeapon);
     scene.add(player);
 
     const npc = createCharacter(0xf97316, 'Lina', true);
@@ -713,20 +704,7 @@
     scene.add(npc);
     npcObjects.push(npc);
 
-    const trees = [];
-    function addTree(x, z, scale = 1) {
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.25, .38, 2.4, 8), mat(0x5a3a24));
-      trunk.position.set(x, 1.2, z);
-      trunk.castShadow = true;
-      scene.add(trunk);
-      const crown = new THREE.Mesh(new THREE.ConeGeometry(1.7 * scale, 3.8 * scale, 9), mat(0x356b38));
-      crown.position.set(x, 3.7 * scale, z);
-      crown.castShadow = true;
-      scene.add(crown);
-      trees.push({ trunk, crown, radius: 1.1 * scale });
-    }
-
-    [[-8,-12],[12,-15],[-30,10],[26,16],[32,-5],[18,29],[-34,-22],[38,-28],[-40,30],[8,38],[-15,35],[28,-38]].forEach((p, i) => addTree(p[0], p[1], .85 + (i % 3) * .12));
+    const trees = addProceduralTrees(scene, quality);
 
     const campfire = new THREE.Group();
     for (let i = 0; i < 5; i++) {
@@ -816,6 +794,7 @@
           state.inventory.forEach(i => i.equipped = false);
           item.equipped = true;
           selectedWeapon = item.id;
+          equipWeapon(player, selectedWeapon);
           document.querySelectorAll('.slot').forEach(slot => slot.classList.toggle('active', slot.dataset.weapon === item.id));
           refreshInventory();
           save();
@@ -835,10 +814,14 @@
       state.outfit = document.getElementById('outfitSelect').value;
       state.build = document.getElementById('buildSelect').value;
       state.makeup = document.getElementById('makeupSelect').value;
+      state.pants = document.getElementById('pantsSelect').value;
+      state.shoes = document.getElementById('shoesSelect').value;
+      state.accessory = document.getElementById('accessorySelect').value;
       scene.remove(player);
       const replacement = createCharacter(outfitColors[state.outfit], state.name);
       replacement.position.copy(player.position);
       replacement.rotation.copy(player.rotation);
+      equipWeapon(replacement, selectedWeapon);
       scene.add(replacement);
       player = replacement;
       updateCharacterPreview();
@@ -849,6 +832,9 @@
       document.getElementById('outfitSelect').value = state.outfit;
       document.getElementById('buildSelect').value = state.build;
       document.getElementById('makeupSelect').value = state.makeup;
+      document.getElementById('pantsSelect').value = state.pants;
+      document.getElementById('shoesSelect').value = state.shoes;
+      document.getElementById('accessorySelect').value = state.accessory;
       updateCharacterPreview();
     }
 
@@ -857,7 +843,7 @@
       save();
       showToast('Apparence enregistrée');
     });
-    ['outfitSelect','buildSelect','makeupSelect'].forEach(id => document.getElementById(id).addEventListener('change', () => {
+    ['outfitSelect','buildSelect','makeupSelect','pantsSelect','shoesSelect','accessorySelect'].forEach(id => document.getElementById(id).addEventListener('change', () => {
       updateCustomization();
       save();
     }));
@@ -900,6 +886,7 @@
       const item = state.inventory.find(i => i.id === weapon);
       if (!item || !item.owned) { showToast('Cette arme est verrouillée'); return; }
       selectedWeapon = weapon;
+      equipWeapon(player, selectedWeapon);
       document.querySelectorAll('.slot').forEach(s => s.classList.toggle('active', s === slot));
     });
 
@@ -1011,6 +998,7 @@
     function attack() {
       if (attackCooldown > 0) return;
       attackCooldown = selectedWeapon === 'bow' ? .55 : .35;
+      cameraShake = selectedWeapon === 'bow' ? .08 : .18;
       if (selectedWeapon === 'bow') {
         if (bowCooldown <= 0) { addArrow(); bowCooldown = .6; }
         return;
@@ -1135,13 +1123,14 @@
           player.position.x = nextX;
           player.position.z = nextZ;
         }
+        player.position.y = terrainHeight(player.position.x, player.position.z) + .02;
         player.rotation.y = Math.atan2(move.x, move.z);
-        const { legL, legR } = player.userData;
-        legL.rotation.x = Math.sin(performance.now() * .012) * .35;
-        legR.rotation.x = -legL.rotation.x;
+        animateModularCharacter(player, delta, move, sprint, attackCooldown > 0);
         if (sprint) state.stamina = Math.max(0, state.stamina - 20 * delta);
       } else {
         state.stamina = Math.min(100, state.stamina + 12 * delta);
+        animateModularCharacter(player, delta, new THREE.Vector3(), false);
+        player.position.y = terrainHeight(player.position.x, player.position.z);
       }
     }
 
@@ -1186,8 +1175,15 @@
       const minute = Math.floor(dayTime % 60);
       document.getElementById('clock').textContent = `${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')} · Jour ${state.day}`;
       const daylight = .35 + Math.max(0, Math.sin((hour - 6) / 24 * Math.PI * 2)) * .65;
-      sun.intensity = 0.3 + daylight * 2.5;
-      scene.background.setHex(hour >= 20 || hour < 5 ? 0x26324e : 0x70b8df);
+      sun.intensity = 0.25 + daylight * 2.8;
+      sun.position.set(Math.cos((hour - 6) / 24 * Math.PI * 2) * 42, 18 + Math.sin((hour - 6) / 24 * Math.PI * 2) * 38, 24);
+      sun.color.setHex(hour >= 17 || hour < 7 ? 0xffc184 : 0xfff1ca);
+      const golden = hour >= 17 && hour <= 19;
+      const night = hour >= 20 || hour < 5;
+      scene.background.setHex(night ? 0x26324e : golden ? 0xe9a466 : 0x70b8df);
+      scene.fog.color.copy(scene.background);
+      scene.fog.near = quality === 'low' ? 38 : 55;
+      scene.fog.far = quality === 'low' ? 75 : 120;
       flame.scale.y = .85 + Math.sin(performance.now() * .012) * .15;
       state.hunger = Math.max(0, state.hunger - delta * .08);
       if (state.hunger <= 0) state.health = Math.max(0, state.health - delta * 1.5);
@@ -1219,13 +1215,21 @@
 
     function updateCamera() {
       const target = player.position.clone().add(new THREE.Vector3(0, 1.5, 0));
-      const distance = 5.8;
+      const distance = selectedWeapon === 'bow' ? 4.6 : 5.8;
       const offset = new THREE.Vector3(
         Math.sin(yaw) * distance * Math.cos(pitch),
         Math.sin(pitch) * distance,
         Math.cos(yaw) * distance * Math.cos(pitch)
       );
-      camera.position.copy(target).add(offset);
+      let desired = target.clone().add(offset);
+      desired.y = Math.max(desired.y, terrainHeight(desired.x, desired.z) + 1.15);
+      if (cameraShake > 0) {
+        desired.x += (Math.random() - .5) * cameraShake;
+        desired.y += (Math.random() - .5) * cameraShake;
+        cameraShake *= .78;
+        if (cameraShake < .01) cameraShake = 0;
+      }
+      camera.position.lerp(desired, .16);
       camera.lookAt(target);
     }
 
@@ -1319,7 +1323,7 @@
       const quality = document.getElementById('qualitySelect').value;
       const showHud = document.getElementById('showHudToggle').checked;
       localStorage.setItem('be-fast-settings', JSON.stringify({ quality, showHud }));
-      renderer.setPixelRatio(quality === 'low' ? 1 : Math.min(devicePixelRatio, 2));
+      window.location.reload();
       ['topbar','clock','coords','crosshair'].forEach(id => {
         document.getElementById(id).style.display = showHud ? '' : 'none';
       });

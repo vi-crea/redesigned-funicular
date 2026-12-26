@@ -56,3 +56,13 @@ La prochaine étape est d'ajouter :
 - Quêtes à choix multiples avec conséquences
 - Amélioration et évolution des animaux apprivoisés
 - Construction plus avancée de la maison
+
+## Remplacement des assets 3D
+
+- Personnages procéduraux : `portfolio/js/character.js`
+  - `createModularCharacter()` génère le rig modulaire.
+  - `equipWeapon()` attache les armes aux mains.
+- Monde procédural : `portfolio/js/world.js`
+  - `createTerrain()` génère la hauteur, le chemin, l’eau et l’herbe.
+  - `addProceduralTrees()` génère la végétation.
+- Pour importer des modèles plus tard, remplacer ces fonctions par un chargeur `GLTFLoader`, conserver les pivots `weaponRoot`, `armPivotL`, `armPivotR`, `legPivotL`, `legPivotR`, puis utiliser les animations du fichier `.glb`.
