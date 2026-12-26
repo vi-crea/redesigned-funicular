@@ -1,7 +1,6 @@
 # 🎮 BE FAST — Jeu d'Action-Survie Inversé
 
-> **« Tu ne contrôles pas le personnage. Tu contrôles son monde. »**  
-> Projet personnel de **Lilaly** — Candidature en alternance **BTS SIO (Option SLAM)** · 2026
+> **« Tu ne contrôles pas le personnage. Tu contrôles son monde. »** 
 
 ---
 
