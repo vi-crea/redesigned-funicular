@@ -47,10 +47,12 @@ Dans la majorité des jeux vidéo, le joueur contrôle directement un personnage
 
 ---
 
-## 🎯 Objectif à long terme (Unity / C#)
+## 🎯 Évolution prévue
 
-Ce prototype web sert de preuve de concept (POC) jouable immédiatement par les recruteurs sans installation.  
-La version complète est pensée pour **Unity 2022 LTS & C#** avec :
-- Machine à états (State Machine) pour l'IA du survivant
-- Plusieurs biomes (Forêt, Désert, Cité futuriste)
-- Système de vagues progressives et sauvegarde des meilleurs scores
+Le prototype actuel sert de POC 3D jouable immédiatement dans le navigateur sans installation.
+La prochaine étape est d'ajouter :
+- Plusieurs biomes et régions explorables
+- Plus d'armes, d'armures et d'ateliers de fabrication
+- Quêtes à choix multiples avec conséquences
+- Amélioration et évolution des animaux apprivoisés
+- Construction plus avancée de la maison

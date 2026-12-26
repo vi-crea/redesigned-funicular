@@ -3,1078 +3,862 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Be Fast — Le Jeu</title>
+  <title>BE FAST — Open World</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap');
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap');
+    :root {
+      --accent: #a855f7;
+      --gold: #fbbf24;
+      --panel: rgba(10, 10, 16, 0.88);
+      --line: rgba(168, 85, 247, 0.35);
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
     body {
-      background: #060608;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-      overflow: hidden;
       font-family: 'Space Grotesk', sans-serif;
+      background: #09111a;
       color: #fff;
       user-select: none;
     }
+    #game { position: fixed; inset: 0; }
+    canvas { display: block; }
 
-    #ui-top {
-      width: 900px;
-      max-width: 100vw;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 16px;
-      background: rgba(255,255,255,0.03);
-      border: 1px solid rgba(168,85,247,0.15);
-      border-bottom: none;
-      border-radius: 14px 14px 0 0;
-    }
-
-    .stat-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-    }
-    .stat-label { font-size: 0.65rem; letter-spacing: 1.5px; text-transform: uppercase; color: #64748b; }
-    .stat-value { font-size: 1.1rem; font-weight: 700; color: #fff; }
-    .stat-value.danger { color: #ef4444; }
-    .stat-value.ok { color: #22c55e; }
-    .stat-value.wave { color: #f59e0b; }
-
-    #hp-bar-container {
-      flex: 1;
-      max-width: 180px;
-      margin: 0 16px;
-    }
-    .hp-label { font-size: 0.65rem; letter-spacing: 1.5px; text-transform: uppercase; color: #64748b; margin-bottom: 4px; text-align: center; }
-    .hp-track { height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; }
-    .hp-fill { height: 100%; border-radius: 4px; transition: width 0.2s, background 0.4s; }
-
-    /* Toolbar d'obstacles */
-    #ui-toolbar {
-      width: 900px;
-      max-width: 100vw;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 14px;
-      background: rgba(255,255,255,0.025);
-      border-left: 1px solid rgba(168,85,247,0.15);
-      border-right: 1px solid rgba(168,85,247,0.15);
-    }
-
-    .tool-btn {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      background: rgba(255,255,255,0.05);
-      border: 1.5px solid rgba(255,255,255,0.08);
-      border-radius: 9px;
-      padding: 7px 14px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: #94a3b8;
-      cursor: pointer;
-      transition: all 0.2s;
-      font-family: 'Space Grotesk', sans-serif;
-    }
-    .tool-btn:hover { border-color: rgba(168,85,247,0.4); color: #c084fc; }
-    .tool-btn.active { background: rgba(168,85,247,0.15); border-color: #a855f7; color: #e9d5ff; }
-    .tool-btn .key {
-      font-size: 0.6rem;
-      background: rgba(255,255,255,0.08);
-      border-radius: 4px;
-      padding: 1px 5px;
-      color: #64748b;
-    }
-    .tool-btn .cost {
-      font-size: 0.65rem;
-      color: #f59e0b;
-      margin-left: 2px;
-    }
-
-    .tool-sep { width: 1px; height: 28px; background: rgba(255,255,255,0.07); flex-shrink: 0; }
-
-    #resources-display {
-      margin-left: auto;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: #f59e0b;
-    }
-
-    #game-canvas {
-      display: block;
-      border-left: 1px solid rgba(168,85,247,0.15);
-      border-right: 1px solid rgba(168,85,247,0.15);
-      cursor: crosshair;
-    }
-
-    #ui-bottom {
-      width: 900px;
-      max-width: 100vw;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 16px;
-      background: rgba(255,255,255,0.025);
-      border: 1px solid rgba(168,85,247,0.15);
-      border-top: none;
-      border-radius: 0 0 14px 14px;
-      font-size: 0.72rem;
-      color: #334155;
-    }
-
-    /* Overlay écrans */
-    #overlay {
+    #topbar {
       position: fixed;
-      inset: 0;
-      background: rgba(6,6,8,0.92);
-      backdrop-filter: blur(8px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 10;
-    }
-
-    .overlay-box {
-      text-align: center;
-      max-width: 500px;
-      padding: 20px;
-    }
-
-    .overlay-title {
-      font-size: clamp(2.5rem, 8vw, 5rem);
-      font-weight: 700;
-      letter-spacing: -2px;
-      background: linear-gradient(135deg, #fff 20%, #a855f7 60%, #ec4899);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-      margin-bottom: 10px;
-    }
-
-    .overlay-sub {
-      font-size: 1rem;
-      color: #64748b;
-      line-height: 1.6;
-      margin-bottom: 28px;
-    }
-
-    .overlay-sub strong { color: #c084fc; }
-
-    .overlay-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      background: linear-gradient(135deg, #a855f7, #ec4899);
-      color: #fff;
-      font-weight: 700;
-      font-size: 1rem;
-      padding: 14px 32px;
-      border-radius: 12px;
-      border: none;
-      cursor: pointer;
-      transition: all 0.2s;
-      font-family: 'Space Grotesk', sans-serif;
-      box-shadow: 0 0 40px rgba(168,85,247,0.4);
-    }
-    .overlay-btn:hover { transform: scale(1.04); box-shadow: 0 0 60px rgba(168,85,247,0.6); }
-
-    .score-big {
-      font-size: 3.5rem;
-      font-weight: 700;
-      color: #a855f7;
-      margin-bottom: 6px;
-    }
-
-    .score-label { font-size: 0.85rem; color: #64748b; margin-bottom: 20px; }
-
-    .stats-row {
-      display: flex;
-      gap: 24px;
-      justify-content: center;
-      margin-bottom: 28px;
-    }
-
-    .stat-mini { text-align: center; }
-    .stat-mini .v { font-size: 1.4rem; font-weight: 700; color: #fff; }
-    .stat-mini .l { font-size: 0.72rem; color: #64748b; text-transform: uppercase; letter-spacing: 1px; }
-
-    /* Wave banner */
-    #wave-banner {
-      position: fixed;
-      top: 50%;
+      top: 18px;
       left: 50%;
-      transform: translate(-50%, -50%);
-      background: rgba(168,85,247,0.9);
-      border-radius: 12px;
-      padding: 14px 32px;
-      font-size: 1.5rem;
-      font-weight: 700;
-      display: none;
-      z-index: 9;
+      transform: translateX(-50%);
+      width: min(720px, calc(100vw - 28px));
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
       pointer-events: none;
-      animation: waveAnim 1s ease both;
+      z-index: 4;
+    }
+    .bar-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 9px 12px;
+      backdrop-filter: blur(8px);
+    }
+    .bar-label { color: #94a3b8; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; }
+    .bar-track { height: 7px; margin-top: 6px; background: rgba(255,255,255,.09); border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 100%; transition: width .25s; border-radius: 99px; }
+    #health { background: #ef4444; }
+    #hunger { background: #f59e0b; }
+    #stamina { background: #22c55e; }
+
+    #crosshair {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border: 2px solid rgba(255,255,255,.85);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+      pointer-events: none;
     }
 
-    @keyframes waveAnim {
-      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
-      40% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
-      70% { transform: translate(-50%, -50%) scale(1); }
-      100% { opacity: 1; }
+    #hotbar {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      z-index: 5;
     }
+    .slot {
+      width: 82px;
+      height: 62px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 12px;
+      background: var(--panel);
+      color: #cbd5e1;
+      font-size: 11px;
+      text-align: center;
+      cursor: pointer;
+      transition: .15s;
+    }
+    .slot strong { display: block; margin-top: 5px; color: #fff; font-size: 14px; }
+    .slot.active { border-color: var(--accent); background: rgba(168,85,247,.23); transform: translateY(-4px); }
+
+    #interact {
+      position: fixed;
+      left: 50%;
+      bottom: 96px;
+      transform: translateX(-50%);
+      display: none;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 13px;
+      z-index: 5;
+    }
+
+    #dialogue, #character, #inventory, #pause {
+      position: fixed;
+      z-index: 10;
+      display: none;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      box-shadow: 0 20px 80px rgba(0,0,0,.55);
+      backdrop-filter: blur(14px);
+    }
+    #dialogue {
+      left: 50%;
+      bottom: 130px;
+      width: min(580px, calc(100vw - 28px));
+      transform: translateX(-50%);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    #dialogue h3 { margin: 0 0 8px; }
+    #dialogue p { margin: 0 0 14px; color: #cbd5e1; line-height: 1.5; }
+    .choices { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, input, select {
+      font-family: inherit;
+    }
+    .ui-btn {
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.07);
+      color: #fff;
+      border-radius: 9px;
+      padding: 9px 12px;
+      cursor: pointer;
+    }
+    .ui-btn:hover { border-color: var(--accent); background: rgba(168,85,247,.18); }
+    .primary { background: linear-gradient(135deg, #a855f7, #ec4899); border: none; }
+
+    #character, #inventory, #pause {
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: min(620px, calc(100vw - 28px));
+      max-height: calc(100vh - 40px);
+      overflow: auto;
+      border-radius: 18px;
+      padding: 22px;
+    }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .panel-head h2 { margin: 0; }
+    .close-btn { width: 36px; height: 36px; border-radius: 50%; }
+    .custom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .field { display: flex; flex-direction: column; gap: 7px; color: #94a3b8; font-size: 12px; }
+    .field input, .field select {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color: #fff;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .field select option { color: #111; }
+    #inventoryGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .item {
+      min-height: 86px;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 10px;
+      background: rgba(255,255,255,.04);
+      padding: 10px;
+      text-align: center;
+      cursor: pointer;
+    }
+    .item.equipped { border-color: var(--gold); }
+    .item small { display: block; color: #94a3b8; margin-top: 5px; }
+
+    #toast {
+      position: fixed;
+      top: 110px;
+      left: 50%;
+      transform: translate(-50%, -20px);
+      opacity: 0;
+      z-index: 20;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 14px;
+      transition: .25s;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+    #clock { position: fixed; right: 18px; top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; z-index: 4; }
+    #coords { position: fixed; right: 18px; bottom: 18px; color: rgba(255,255,255,.6); font-size: 11px; z-index: 4; }
   </style>
 </head>
 <body>
+  <div id="game"></div>
+  <div id="crosshair"></div>
+  <div id="topbar">
+    <div class="bar-card"><div class="bar-label">Health</div><div class="bar-track"><div id="health" class="bar-fill"></div></div></div>
+    <div class="bar-card"><div class="bar-label">Hunger</div><div class="bar-track"><div id="hunger" class="bar-fill"></div></div></div>
+    <div class="bar-card"><div class="bar-label">Stamina</div><div class="bar-track"><div id="stamina" class="bar-fill"></div></div></div>
+  </div>
+  <div id="clock">06:00 · Jour 1</div>
+  <div id="coords"></div>
+  <div id="interact"></div>
+  <div id="hotbar">
+    <button class="slot active" data-weapon="sword"><span>1</span><strong>⚔ Épée</strong></button>
+    <button class="slot" data-weapon="axe"><span>2</span><strong>🪓 Hache</strong></button>
+    <button class="slot" data-weapon="bow"><span>3</span><strong>🏹 Arc</strong></button>
+  </div>
 
-  <!-- OVERLAY ACCUEIL -->
-  <div id="overlay">
-    <div class="overlay-box">
-      <div style="font-size: 0.72rem; letter-spacing: 2px; color: #a855f7; text-transform: uppercase; margin-bottom: 12px;">🎮 Projet de Lilaly · BTS SIO SLAM</div>
-      <div class="overlay-title">BE FAST</div>
-      <p class="overlay-sub">
-        Tu ne contrôles pas le personnage.<br>
-        Tu contrôles <strong>ce qui l'entoure</strong>.<br><br>
-        Place des obstacles pour guider le survivant,<br>bloquer les ennemis et tenir le plus longtemps possible.
-      </p>
+  <div id="dialogue">
+    <h3 id="dialogueTitle">Lina</h3>
+    <p id="dialogueText"></p>
+    <div id="dialogueChoices" class="choices"></div>
+  </div>
 
-      <div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-start; background: rgba(255,255,255,0.03); border: 1px solid rgba(168,85,247,0.15); border-radius: 10px; padding: 16px 20px; margin-bottom: 24px; text-align: left;">
-        <div style="font-size: 0.75rem; color: #64748b; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px;">Commandes</div>
-        <div style="font-size: 0.85rem; color: #c4b5fd;">🖱️ <strong>Clic gauche</strong> → Placer l'obstacle sélectionné</div>
-        <div style="font-size: 0.85rem; color: #94a3b8;">🖱️ <strong>Clic droit</strong> → Effacer un obstacle</div>
-        <div style="font-size: 0.85rem; color: #94a3b8;">⌨️ <strong>Touches 1 / 2 / 3</strong> → Changer d'outil</div>
-        <div style="font-size: 0.85rem; color: #94a3b8;">⌨️ <strong>Échap</strong> → Pause</div>
-      </div>
-
-      <button class="overlay-btn" onclick="startGame()">▶ Commencer la survie</button>
+  <div id="character">
+    <div class="panel-head"><h2>Personnage</h2><button class="ui-btn close-btn" data-close="character">×</button></div>
+    <div class="custom-grid">
+      <label class="field">Prénom<input id="nameInput" maxlength="18" value="Ari"></label>
+      <label class="field">Cheveux
+        <select id="hairSelect"><option value="dark">Bruns</option><option value="blonde">Blonds</option><option value="pink">Rose</option><option value="white">Blancs</option></select>
+      </label>
+      <label class="field">Couleur du vêtement
+        <select id="outfitSelect"><option value="violet">Violet</option><option value="green">Vert</option><option value="blue">Bleu</option><option value="red">Rouge</option></select>
+      </label>
+      <label class="field">Silhouette
+        <select id="buildSelect"><option value="light">Légère</option><option value="normal">Normale</option><option value="strong">Robuste</option></select>
+      </label>
     </div>
   </div>
 
-  <!-- WAVE BANNER -->
-  <div id="wave-banner">🌊 VAGUE 1</div>
-
-  <!-- UI TOP -->
-  <div id="ui-top">
-    <div class="stat-box">
-      <div class="stat-label">Score</div>
-      <div class="stat-value" id="ui-score">0</div>
-    </div>
-    <div class="stat-box">
-      <div class="stat-label">Vague</div>
-      <div class="stat-value wave" id="ui-wave">1</div>
-    </div>
-    <div id="hp-bar-container">
-      <div class="hp-label">❤️ Vie du survivant</div>
-      <div class="hp-track">
-        <div class="hp-fill" id="hp-fill" style="width: 100%; background: #22c55e;"></div>
-      </div>
-    </div>
-    <div class="stat-box">
-      <div class="stat-label">Ennemis</div>
-      <div class="stat-value danger" id="ui-enemies">0</div>
-    </div>
-    <div class="stat-box">
-      <div class="stat-label">Temps</div>
-      <div class="stat-value" id="ui-time">0:00</div>
-    </div>
+  <div id="inventory">
+    <div class="panel-head"><h2>Inventaire</h2><button class="ui-btn close-btn" data-close="inventory">×</button></div>
+    <div id="inventoryGrid"></div>
   </div>
 
-  <!-- TOOLBAR -->
-  <div id="ui-toolbar">
-    <button class="tool-btn active" id="tool-0" onclick="selectTool(0)">
-      🧱 Mur <span class="key">1</span> <span class="cost">1⚡</span>
-    </button>
-    <button class="tool-btn" id="tool-1" onclick="selectTool(1)">
-      ⚡ Piège électrique <span class="key">2</span> <span class="cost">2⚡</span>
-    </button>
-    <button class="tool-btn" id="tool-2" onclick="selectTool(2)">
-      💨 Ventilateur <span class="key">3</span> <span class="cost">3⚡</span>
-    </button>
-    <div class="tool-sep"></div>
-    <div id="resources-display">⚡ <span id="ui-res">10</span> ressources</div>
-  </div>
-
-  <!-- CANVAS PRINCIPAL -->
-  <canvas id="game-canvas"></canvas>
-
-  <!-- UI BOTTOM -->
-  <div id="ui-bottom">
-    <span>🟣 Survivant autonome (IA) · 🩷 Ennemis · 🧱 Mur (bloque) · ⚡ Piège (tue) · 💨 Ventilateur (repousse)</span>
-    <span style="color: #475569;">+1⚡ toutes les 4s · +2⚡ par vague</span>
-  </div>
-
-<script>
-// ===================== CONFIG =====================
-const CANVAS_W = 900;
-const CANVAS_H = 420;
-const TOOL_COSTS = [1, 2, 3];
-
-// ===================== INIT =====================
-const canvas = document.getElementById('game-canvas');
-const ctx = canvas.getContext('2d');
-canvas.width = CANVAS_W;
-canvas.height = CANVAS_H;
-
-// Ajustement responsive
-function resizeCanvas() {
-  const scale = Math.min(window.innerWidth / CANVAS_W, 1);
-  canvas.style.width = (CANVAS_W * scale) + 'px';
-  canvas.style.height = (CANVAS_H * scale) + 'px';
-}
-resizeCanvas();
-window.addEventListener('resize', resizeCanvas);
-
-// ===================== ÉTAT DU JEU =====================
-let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'over'
-let frame = 0;
-let score = 0;
-let wave = 1;
-let resources = 10;
-let selectedTool = 0;
-let gameOverData = {};
-
-const player = {
-  x: CANVAS_W / 2, y: CANVAS_H / 2,
-  r: 11, vx: 1.2, vy: 0.5,
-  speed: 1.8,
-  hp: 100, maxHp: 100,
-  trail: [],
-  invincible: 0 // frames d'invincibilité après hit
-};
-
-let obstacles = [];   // { x, y, w, h, type, hp, maxHp, timer }
-let enemies = [];     // { x, y, r, speed, hp, maxHp, stun }
-let particles = [];   // effets visuels
-let spawnTimer = 0;
-let resTimer = 0;
-let waveTimer = 0;
-let totalEnemiesKilled = 0;
-
-// ===================== OUTILS =====================
-function selectTool(i) {
-  selectedTool = i;
-  document.querySelectorAll('.tool-btn').forEach((b, idx) => {
-    b.classList.toggle('active', idx === i);
-  });
-}
-
-// ===================== OBSTACLE DEFINITIONS =====================
-const OBSTACLE_DEFS = [
-  // 0 : Mur (bloque les ennemis et le personnage)
-  {
-    label: 'Mur', w: 36, h: 36,
-    draw(ctx, o) {
-      const alpha = Math.min(1, o.hp / o.maxHp);
-      ctx.save();
-      ctx.globalAlpha = 0.4 + 0.6 * alpha;
-      const g = ctx.createLinearGradient(o.x - o.w/2, o.y - o.h/2, o.x + o.w/2, o.y + o.h/2);
-      g.addColorStop(0, '#6366f1');
-      g.addColorStop(1, '#a855f7');
-      ctx.fillStyle = g;
-      ctx.strokeStyle = `rgba(168,85,247,${0.6 * alpha})`;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(o.x - o.w/2, o.y - o.h/2, o.w, o.h, 6);
-      ctx.fill(); ctx.stroke();
-      // Craquelures si endommagé
-      if (o.hp < o.maxHp * 0.5) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(o.x - 8, o.y - 6); ctx.lineTo(o.x + 4, o.y + 2);
-        ctx.moveTo(o.x + 6, o.y - 8); ctx.lineTo(o.x - 2, o.y + 6);
-        ctx.stroke();
-      }
-      ctx.restore();
-    },
-    maxHp: 60, solid: true, electro: false, fan: false
-  },
-  // 1 : Piège électrique (tue les ennemis qui entrent)
-  {
-    label: 'Piège', w: 32, h: 32,
-    draw(ctx, o) {
-      const pulse = Math.sin(frame * 0.15) * 0.4 + 0.6;
-      ctx.save();
-      ctx.shadowColor = '#facc15';
-      ctx.shadowBlur = 14 * pulse;
-      ctx.strokeStyle = `rgba(250,204,21,${0.7 * pulse})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(o.x - o.w/2, o.y - o.h/2, o.w, o.h, 6);
-      ctx.stroke();
-      ctx.fillStyle = `rgba(250,204,21,${0.08 * pulse})`;
-      ctx.fill();
-      ctx.fillStyle = `rgba(250,204,21,${0.9 * pulse})`;
-      ctx.font = 'bold 18px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('⚡', o.x, o.y);
-      ctx.restore();
-    },
-    maxHp: 30, solid: false, electro: true, fan: false
-  },
-  // 2 : Ventilateur (repousse les ennemis)
-  {
-    label: 'Ventilateur', w: 32, h: 32,
-    draw(ctx, o) {
-      const rot = (frame * 0.08) % (Math.PI * 2);
-      ctx.save();
-      ctx.translate(o.x, o.y);
-      ctx.rotate(rot);
-      ctx.strokeStyle = 'rgba(34,211,238,0.6)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(-o.w/2, -o.h/2, o.w, o.h, 8);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(34,211,238,0.07)';
-      ctx.fill();
-      // Hélices
-      for (let i = 0; i < 4; i++) {
-        ctx.save();
-        ctx.rotate((Math.PI / 2) * i);
-        ctx.fillStyle = 'rgba(34,211,238,0.6)';
-        ctx.beginPath();
-        ctx.ellipse(7, 0, 7, 3, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-      ctx.restore();
-      // Cercle d'effet
-      ctx.save();
-      ctx.strokeStyle = 'rgba(34,211,238,0.12)';
-      ctx.lineWidth = 1;
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath();
-      ctx.arc(o.x, o.y, 70, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-    },
-    maxHp: 40, solid: false, electro: false, fan: true
-  }
-];
-
-// ===================== PARTICULES =====================
-function spawnParticles(x, y, color, count = 6, speed = 2) {
-  for (let i = 0; i < count; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const s = speed * (0.5 + Math.random());
-    particles.push({
-      x, y,
-      vx: Math.cos(angle) * s,
-      vy: Math.sin(angle) * s,
-      life: 1.0,
-      decay: 0.025 + Math.random() * 0.02,
-      r: 2 + Math.random() * 3,
-      color
-    });
-  }
-}
-
-function updateParticles() {
-  particles = particles.filter(p => p.life > 0);
-  particles.forEach(p => {
-    p.x += p.vx;
-    p.y += p.vy;
-    p.vx *= 0.92;
-    p.vy *= 0.92;
-    p.life -= p.decay;
-    p.r *= 0.97;
-  });
-}
-
-function drawParticles() {
-  particles.forEach(p => {
-    ctx.save();
-    ctx.globalAlpha = p.life;
-    ctx.fillStyle = p.color;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  });
-}
-
-// ===================== IA DU PERSONNAGE =====================
-function updatePlayer() {
-  let fx = 0, fy = 0;
-
-  // Fuite des ennemis
-  enemies.forEach(e => {
-    const dx = player.x - e.x, dy = player.y - e.y;
-    const dist = Math.sqrt(dx*dx + dy*dy);
-    if (dist < 160 && dist > 0) {
-      const f = (160 - dist) / 160;
-      fx += (dx / dist) * f * 4.5;
-      fy += (dy / dist) * f * 4.5;
-    }
-  });
-
-  // Évitement des murs solides (personnage ne peut pas traverser)
-  obstacles.forEach(o => {
-    const def = OBSTACLE_DEFS[o.type];
-    if (!def.solid) return;
-    const dx = player.x - o.x, dy = player.y - o.y;
-    const dist = Math.sqrt(dx*dx + dy*dy);
-    if (dist < 55 && dist > 0) {
-      fx += (dx / dist) * 3.5;
-      fy += (dy / dist) * 3.5;
-    }
-  });
-
-  // Évitement des bords
-  const margin = 40;
-  if (player.x < margin) fx += (margin - player.x) * 0.1;
-  if (player.x > CANVAS_W - margin) fx -= (player.x - (CANVAS_W - margin)) * 0.1;
-  if (player.y < margin) fy += (margin - player.y) * 0.1;
-  if (player.y > CANVAS_H - margin) fy -= (player.y - (CANVAS_H - margin)) * 0.1;
-
-  // Léger bruit aléatoire
-  fx += (Math.random() - 0.5) * 0.8;
-  fy += (Math.random() - 0.5) * 0.8;
-
-  player.vx = player.vx * 0.82 + fx * 0.18;
-  player.vy = player.vy * 0.82 + fy * 0.18;
-
-  const spd = Math.sqrt(player.vx*player.vx + player.vy*player.vy);
-  if (spd > player.speed) {
-    player.vx = (player.vx / spd) * player.speed;
-    player.vy = (player.vy / spd) * player.speed;
-  }
-
-  // Trail
-  player.trail.push({ x: player.x, y: player.y });
-  if (player.trail.length > 28) player.trail.shift();
-
-  player.x = Math.max(player.r, Math.min(CANVAS_W - player.r, player.x + player.vx));
-  player.y = Math.max(player.r, Math.min(CANVAS_H - player.r, player.y + player.vy));
-
-  if (player.invincible > 0) player.invincible--;
-}
-
-// ===================== ENNEMIS =====================
-function getSpawnPos() {
-  const side = Math.floor(Math.random() * 4);
-  if (side === 0) return { x: Math.random() * CANVAS_W, y: -16 };
-  if (side === 1) return { x: CANVAS_W + 16, y: Math.random() * CANVAS_H };
-  if (side === 2) return { x: Math.random() * CANVAS_W, y: CANVAS_H + 16 };
-  return { x: -16, y: Math.random() * CANVAS_H };
-}
-
-function spawnEnemy() {
-  const { x, y } = getSpawnPos();
-  const speedBonus = (wave - 1) * 0.08;
-  enemies.push({
-    x, y, r: 7 + Math.floor(Math.random() * 3),
-    speed: 0.85 + Math.random() * 0.4 + speedBonus,
-    hp: 20 + wave * 5,
-    maxHp: 20 + wave * 5,
-    stun: 0
-  });
-}
-
-function updateEnemies() {
-  for (let i = enemies.length - 1; i >= 0; i--) {
-    const e = enemies[i];
-
-    if (e.stun > 0) { e.stun--; continue; }
-
-    const dx = player.x - e.x, dy = player.y - e.y;
-    const dist = Math.sqrt(dx*dx + dy*dy);
-
-    // Chemin de base vers le joueur
-    let mx = dist > 0 ? dx / dist * e.speed : 0;
-    let my = dist > 0 ? dy / dist * e.speed : 0;
-
-    // Évitement des obstacles solides
-    obstacles.forEach(o => {
-      const def = OBSTACLE_DEFS[o.type];
-      if (!def.solid) return;
-      const ox = e.x - o.x, oy = e.y - o.y;
-      const od = Math.sqrt(ox*ox + oy*oy);
-      if (od < 36 && od > 0) {
-        mx += (ox / od) * 2.5;
-        my += (oy / od) * 2.5;
-      }
-    });
-
-    // Ventilateur
-    obstacles.forEach(o => {
-      const def = OBSTACLE_DEFS[o.type];
-      if (!def.fan) return;
-      const ox = e.x - o.x, oy = e.y - o.y;
-      const od = Math.sqrt(ox*ox + oy*oy);
-      if (od < 70 && od > 0) {
-        mx += (ox / od) * 2.0;
-        my += (oy / od) * 2.0;
-      }
-    });
-
-    // Évitement des autres ennemis (flocking)
-    enemies.forEach((other, j) => {
-      if (j === i) return;
-      const sx = e.x - other.x, sy = e.y - other.y;
-      const sd = Math.sqrt(sx*sx + sy*sy);
-      if (sd < 20 && sd > 0) {
-        mx += (sx / sd) * 1.2;
-        my += (sy / sd) * 1.2;
-      }
-    });
-
-    e.x += mx;
-    e.y += my;
-
-    // Contact avec piège électrique
-    obstacles.forEach((o, oi) => {
-      const def = OBSTACLE_DEFS[o.type];
-      if (!def.electro) return;
-      const ox = e.x - o.x, oy = e.y - o.y;
-      const od = Math.sqrt(ox*ox + oy*oy);
-      if (od < 20) {
-        e.hp -= 4;
-        e.stun = 15;
-        spawnParticles(e.x, e.y, '#facc15', 5, 3);
-        o.hp -= 2;
-      }
-    });
-
-    // Contact avec mur solide : endommager le mur
-    obstacles.forEach((o, oi) => {
-      const def = OBSTACLE_DEFS[o.type];
-      if (!def.solid) return;
-      const ox = e.x - o.x, oy = e.y - o.y;
-      const od = Math.sqrt(ox*ox + oy*oy);
-      if (od < 24) {
-        o.hp -= 0.1;
-        e.x += (ox / od) * 2;
-        e.y += (oy / od) * 2;
-      }
-    });
-
-    // Contact avec le personnage
-    if (dist < player.r + e.r + 2 && player.invincible === 0) {
-      player.hp = Math.max(0, player.hp - (3 + wave * 0.5));
-      player.invincible = 45;
-      spawnParticles(player.x, player.y, '#ef4444', 8, 3);
-      enemies.splice(i, 1);
-      continue;
-    }
-
-    // Mort ennemi
-    if (e.hp <= 0) {
-      spawnParticles(e.x, e.y, '#ec4899', 10, 4);
-      score += 10 + wave * 5;
-      totalEnemiesKilled++;
-      enemies.splice(i, 1);
-      continue;
-    }
-
-    // Hors bounds
-    if (e.x < -60 || e.x > CANVAS_W + 60 || e.y < -60 || e.y > CANVAS_H + 60) {
-      enemies.splice(i, 1);
-    }
-  }
-
-  // Nettoyage obstacles détruits
-  obstacles = obstacles.filter(o => {
-    if (o.hp <= 0) {
-      spawnParticles(o.x, o.y, '#6366f1', 8, 3);
-      return false;
-    }
-    return true;
-  });
-}
-
-// ===================== DESSIN =====================
-function drawBackground() {
-  ctx.fillStyle = '#060608';
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-
-  // Grid
-  ctx.strokeStyle = 'rgba(168,85,247,0.035)';
-  ctx.lineWidth = 1;
-  for (let x = 0; x <= CANVAS_W; x += 44) {
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, CANVAS_H); ctx.stroke();
-  }
-  for (let y = 0; y <= CANVAS_H; y += 44) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(CANVAS_W, y); ctx.stroke();
-  }
-
-  // Vignette
-  const vign = ctx.createRadialGradient(CANVAS_W/2, CANVAS_H/2, CANVAS_H*0.3, CANVAS_W/2, CANVAS_H/2, CANVAS_W*0.8);
-  vign.addColorStop(0, 'transparent');
-  vign.addColorStop(1, 'rgba(0,0,0,0.5)');
-  ctx.fillStyle = vign;
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-}
-
-function drawObstacles() {
-  obstacles.forEach(o => {
-    OBSTACLE_DEFS[o.type].draw(ctx, o);
-    // Barre de vie de l'obstacle
-    if (o.hp < o.maxHp) {
-      const bw = OBSTACLE_DEFS[o.type].w;
-      ctx.fillStyle = 'rgba(0,0,0,0.5)';
-      ctx.beginPath(); ctx.roundRect(o.x - bw/2, o.y - OBSTACLE_DEFS[o.type].h/2 - 8, bw, 4, 2); ctx.fill();
-      ctx.fillStyle = '#a855f7';
-      ctx.beginPath(); ctx.roundRect(o.x - bw/2, o.y - OBSTACLE_DEFS[o.type].h/2 - 8, bw * (o.hp / o.maxHp), 4, 2); ctx.fill();
-    }
-  });
-}
-
-function drawPlayer() {
-  // Trail
-  player.trail.forEach((pt, i) => {
-    const a = (i / player.trail.length) * 0.35;
-    const r = player.r * 0.5 * (i / player.trail.length);
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(168,85,247,${a})`;
-    ctx.fill();
-  });
-
-  // Corps
-  const flicker = player.invincible > 0 && Math.sin(frame * 0.5) > 0;
-  if (!flicker) {
-    ctx.save();
-    ctx.shadowColor = '#a855f7';
-    ctx.shadowBlur = 20;
-    const g = ctx.createRadialGradient(player.x - 3, player.y - 3, 0, player.x, player.y, player.r);
-    g.addColorStop(0, '#d8b4fe');
-    g.addColorStop(1, '#7c3aed');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // Halo
-    const halo = ctx.createRadialGradient(player.x, player.y, player.r, player.x, player.y, player.r * 2.8);
-    halo.addColorStop(0, 'rgba(168,85,247,0.15)');
-    halo.addColorStop(1, 'transparent');
-    ctx.beginPath();
-    ctx.arc(player.x, player.y, player.r * 2.8, 0, Math.PI * 2);
-    ctx.fillStyle = halo;
-    ctx.fill();
-  }
-
-  // Barre de vie
-  const hpRatio = player.hp / player.maxHp;
-  const bw = 44;
-  ctx.fillStyle = 'rgba(0,0,0,0.6)';
-  ctx.beginPath(); ctx.roundRect(player.x - bw/2, player.y - player.r - 12, bw, 5, 3); ctx.fill();
-  const hpColor = hpRatio > 0.6 ? '#22c55e' : hpRatio > 0.3 ? '#f59e0b' : '#ef4444';
-  ctx.fillStyle = hpColor;
-  ctx.beginPath(); ctx.roundRect(player.x - bw/2, player.y - player.r - 12, bw * hpRatio, 5, 3); ctx.fill();
-}
-
-function drawEnemies() {
-  enemies.forEach(e => {
-    const hpRatio = e.hp / e.maxHp;
-    const alpha = 0.6 + 0.4 * hpRatio;
-
-    ctx.save();
-    ctx.shadowColor = '#ec4899';
-    ctx.shadowBlur = 10;
-    const g = ctx.createRadialGradient(e.x - 2, e.y - 2, 0, e.x, e.y, e.r);
-    g.addColorStop(0, '#f9a8d4');
-    g.addColorStop(1, '#be185d');
-    ctx.fillStyle = g;
-    ctx.globalAlpha = alpha;
-    ctx.beginPath();
-    ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // Barre de vie ennemi
-    if (e.hp < e.maxHp) {
-      const bw = 20;
-      ctx.fillStyle = 'rgba(0,0,0,0.5)';
-      ctx.beginPath(); ctx.roundRect(e.x - bw/2, e.y - e.r - 7, bw, 3, 2); ctx.fill();
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath(); ctx.roundRect(e.x - bw/2, e.y - e.r - 7, bw * (e.hp / e.maxHp), 3, 2); ctx.fill();
-    }
-  });
-}
-
-function drawPreviewCursor(mx, my) {
-  if (gameState !== 'playing') return;
-  const def = OBSTACLE_DEFS[selectedTool];
-  const canAfford = resources >= TOOL_COSTS[selectedTool];
-
-  ctx.save();
-  ctx.globalAlpha = canAfford ? 0.45 : 0.15;
-  ctx.strokeStyle = canAfford ? '#a855f7' : '#ef4444';
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([4, 3]);
-  ctx.beginPath();
-  ctx.roundRect(mx - def.w/2, my - def.h/2, def.w, def.h, 6);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.restore();
-}
-
-// ===================== MISE À JOUR UI =====================
-function updateHUD() {
-  const seconds = Math.floor(frame / 60);
-  const mm = Math.floor(seconds / 60).toString().padStart(2, '0');
-  const ss = (seconds % 60).toString().padStart(2, '0');
-
-  document.getElementById('ui-score').textContent = score;
-  document.getElementById('ui-wave').textContent = wave;
-  document.getElementById('ui-enemies').textContent = enemies.length;
-  document.getElementById('ui-time').textContent = `${mm}:${ss}`;
-  document.getElementById('ui-res').textContent = resources;
-
-  const hpRatio = player.hp / player.maxHp;
-  const hpFill = document.getElementById('hp-fill');
-  hpFill.style.width = (hpRatio * 100) + '%';
-  hpFill.style.background = hpRatio > 0.6 ? '#22c55e' : hpRatio > 0.3 ? '#f59e0b' : '#ef4444';
-}
-
-// ===================== BOUCLE PRINCIPALE =====================
-let mouseX = 0, mouseY = 0;
-
-function getCanvasPos(e) {
-  const rect = canvas.getBoundingClientRect();
-  const scaleX = CANVAS_W / rect.width;
-  const scaleY = CANVAS_H / rect.height;
-  return {
-    x: (e.clientX - rect.left) * scaleX,
-    y: (e.clientY - rect.top) * scaleY
-  };
-}
-
-canvas.addEventListener('mousemove', e => {
-  const pos = getCanvasPos(e);
-  mouseX = pos.x; mouseY = pos.y;
-});
-
-canvas.addEventListener('click', e => {
-  if (gameState !== 'playing') return;
-  const pos = getCanvasPos(e);
-  const cost = TOOL_COSTS[selectedTool];
-  if (resources < cost) {
-    spawnParticles(pos.x, pos.y, '#ef4444', 4, 1.5);
-    return;
-  }
-  const def = OBSTACLE_DEFS[selectedTool];
-  // Vérifier qu'on ne place pas sur le personnage
-  const dx = pos.x - player.x, dy = pos.y - player.y;
-  if (Math.sqrt(dx*dx + dy*dy) < 30) return;
-  // Vérifier qu'on ne superpose pas les obstacles
-  const overlaps = obstacles.some(o =>
-    pos.x + def.w / 2 > o.x - o.w / 2 &&
-    pos.x - def.w / 2 < o.x + o.w / 2 &&
-    pos.y + def.h / 2 > o.y - o.h / 2 &&
-    pos.y - def.h / 2 < o.y + o.h / 2
-  );
-  if (overlaps) {
-    spawnParticles(pos.x, pos.y, '#ef4444', 4, 1.5);
-    return;
-  }
-
-  obstacles.push({
-    x: pos.x, y: pos.y,
-    w: def.w, h: def.h,
-    type: selectedTool,
-    hp: def.maxHp,
-    maxHp: def.maxHp
-  });
-  resources -= cost;
-  spawnParticles(pos.x, pos.y, '#a855f7', 5, 2);
-});
-
-canvas.addEventListener('contextmenu', e => {
-  e.preventDefault();
-  if (gameState !== 'playing') return;
-  const pos = getCanvasPos(e);
-  // Supprimer l'obstacle le plus proche
-  let minDist = 40, minIdx = -1;
-  obstacles.forEach((o, i) => {
-    const d = Math.sqrt((pos.x - o.x)**2 + (pos.y - o.y)**2);
-    if (d < minDist) { minDist = d; minIdx = i; }
-  });
-  if (minIdx !== -1) {
-    const removed = obstacles.splice(minIdx, 1)[0];
-    // Remboursement partiel
-    resources += Math.ceil(TOOL_COSTS[removed.type] * 0.5);
-    spawnParticles(removed.x, removed.y, '#64748b', 6, 2);
-  }
-});
-
-document.addEventListener('keydown', e => {
-  if (e.key === '1') selectTool(0);
-  if (e.key === '2') selectTool(1);
-  if (e.key === '3') selectTool(2);
-  if (e.key === 'Escape') {
-    if (gameState === 'playing') pauseGame();
-    else if (gameState === 'paused') resumeGame();
-  }
-});
-
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && gameState === 'playing') pauseGame();
-});
-
-function showWaveBanner(n) {
-  const banner = document.getElementById('wave-banner');
-  banner.textContent = `🌊 VAGUE ${n}`;
-  banner.style.display = 'block';
-  banner.style.animation = 'none';
-  setTimeout(() => {
-    banner.style.animation = 'waveAnim 0.6s ease both';
-    banner.style.display = 'block';
-  }, 10);
-  setTimeout(() => { banner.style.display = 'none'; }, 2000);
-}
-
-let animId = null;
-
-function gameLoop() {
-  if (gameState !== 'playing') return;
-  frame++;
-
-  // Ressources passives (+1 toutes les 4s)
-  resTimer++;
-  if (resTimer >= 240) { resources = Math.min(resources + 1, 30); resTimer = 0; }
-
-  // Vagues
-  waveTimer++;
-  const waveInterval = Math.max(1200 - wave * 60, 600);
-  if (waveTimer >= waveInterval) {
-    wave++;
-    waveTimer = 0;
-    resources = Math.min(resources + 2, 30);
-    showWaveBanner(wave);
-  }
-
-  // Spawn ennemis
-  spawnTimer++;
-  const spawnRate = Math.max(130 - wave * 10, 40);
-  if (spawnTimer >= spawnRate && enemies.length < 8 + wave * 2) {
-    spawnEnemy();
-    spawnTimer = 0;
-  }
-
-  updatePlayer();
-  updateEnemies();
-  updateParticles();
-
-  // Dessin
-  drawBackground();
-  drawParticles();
-  drawObstacles();
-  drawEnemies();
-  drawPlayer();
-  drawPreviewCursor(mouseX, mouseY);
-
-  updateHUD();
-
-  // Game Over
-  if (player.hp <= 0) {
-    triggerGameOver();
-    return;
-  }
-
-  animId = requestAnimationFrame(gameLoop);
-}
-
-// ===================== CONTRÔLE DU JEU =====================
-function startGame() {
-  // Reset
-  frame = 0; score = 0; wave = 1; resources = 10;
-  spawnTimer = 0; resTimer = 0; waveTimer = 0;
-  totalEnemiesKilled = 0;
-  player.x = CANVAS_W / 2; player.y = CANVAS_H / 2;
-  player.vx = 1.2; player.vy = 0.5;
-  player.hp = 100; player.invincible = 0;
-  player.trail = [];
-  obstacles = []; enemies = []; particles = [];
-  gameState = 'playing';
-
-  document.getElementById('overlay').style.display = 'none';
-  document.getElementById('wave-banner').style.display = 'none';
-
-  // Spawn initial
-  for (let i = 0; i < 2; i++) spawnEnemy();
-  showWaveBanner(1);
-
-  if (animId) cancelAnimationFrame(animId);
-  gameLoop();
-}
-
-function pauseGame() {
-  gameState = 'paused';
-  const overlay = document.getElementById('overlay');
-  overlay.style.display = 'flex';
-  overlay.innerHTML = `
-    <div class="overlay-box">
-      <div class="overlay-title" style="font-size: 3rem;">⏸ PAUSE</div>
-      <p class="overlay-sub">Score actuel : <strong>${score}</strong><br>Vague : <strong>${wave}</strong></p>
-      <button class="overlay-btn" onclick="resumeGame()">▶ Reprendre</button>
-      <br><br>
-      <button class="overlay-btn" style="background: #334155; box-shadow: none; font-size: 0.85rem;" onclick="startGame()">↺ Recommencer</button>
+  <div id="pause">
+    <div class="panel-head"><h2>BE FAST</h2></div>
+    <p>Explore, discute, chasse, dors et construis ton propre parcours.</p>
+    <div class="choices">
+      <button class="ui-btn primary" id="resumeBtn">Reprendre</button>
+      <button class="ui-btn" id="characterBtn">Personnage</button>
+      <button class="ui-btn" id="inventoryBtn">Inventaire</button>
     </div>
-  `;
-}
+  </div>
+  <div id="toast"></div>
 
-function resumeGame() {
-  gameState = 'playing';
-  document.getElementById('overlay').style.display = 'none';
-  gameLoop();
-}
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-function triggerGameOver() {
-  gameState = 'over';
-  const seconds = Math.floor(frame / 60);
-  const mm = Math.floor(seconds / 60).toString().padStart(2, '0');
-  const ss = (seconds % 60).toString().padStart(2, '0');
-  const previousBest = Number(localStorage.getItem('environ-best-score') || 0);
-  const isNewBest = score > previousBest;
-  if (isNewBest) localStorage.setItem('environ-best-score', String(score));
-  const bestScore = Math.max(previousBest, score);
+    const game = document.getElementById('game');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x89b9d8);
+    scene.fog = new THREE.Fog(0x89b9d8, 32, 92);
 
-  const overlay = document.getElementById('overlay');
-  overlay.style.display = 'flex';
-  overlay.innerHTML = `
-    <div class="overlay-box">
-      <div style="font-size: 2.5rem; margin-bottom: 8px;">💀</div>
-      <div class="overlay-title" style="font-size: 2.5rem;">Le survivant est tombé</div>
-      ${isNewBest ? '<div class="score-label" style="color:#facc15;">🏆 Nouveau meilleur score</div>' : ''}
-      <div class="score-big">${score}</div>
-      <div class="score-label">Points de score · Meilleur : ${bestScore}</div>
-      <div class="stats-row">
-        <div class="stat-mini">
-          <div class="v">${mm}:${ss}</div>
-          <div class="l">Temps de survie</div>
-        </div>
-        <div class="stat-mini">
-          <div class="v">${wave}</div>
-          <div class="l">Vague atteinte</div>
-        </div>
-        <div class="stat-mini">
-          <div class="v">${totalEnemiesKilled}</div>
-          <div class="l">Ennemis éliminés</div>
-        </div>
-        <div class="stat-mini">
-          <div class="v">${obstacles.length}</div>
-          <div class="l">Obstacles en place</div>
-        </div>
-      </div>
-      <button class="overlay-btn" onclick="startGame()">↺ Rejouer</button>
-    </div>
-  `;
-}
-</script>
+    const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 180);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    game.appendChild(renderer.domElement);
+
+    const clock = new THREE.Clock();
+    const keys = {};
+    let yaw = Math.PI;
+    let pitch = 0.42;
+    let dragging = false;
+    let lastMouse = { x: 0, y: 0 };
+    let selectedWeapon = 'sword';
+    let activePanel = null;
+    let dialogueTarget = null;
+    let nearInteract = null;
+    let dayTime = 6 * 60;
+    let attackCooldown = 0;
+    let bowCooldown = 0;
+    let saveTimer = 0;
+
+    const state = {
+      name: 'Ari',
+      hair: 'dark',
+      outfit: 'violet',
+      build: 'normal',
+      health: 100,
+      hunger: 100,
+      stamina: 100,
+      level: 1,
+      xp: 0,
+      coins: 20,
+      day: 1,
+      meat: 2,
+      wood: 0,
+      tameAnimals: 0,
+      kills: 0,
+      inventory: [
+        { id: 'sword', name: 'Épée courte', icon: '⚔', owned: true, equipped: true },
+        { id: 'axe', name: 'Hache', icon: '🪓', owned: true, equipped: false },
+        { id: 'bow', name: 'Arc', icon: '🏹', owned: false, equipped: false }
+      ],
+      position: { x: 0, z: 8 }
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('be-fast-save'));
+      if (saved) Object.assign(state, saved);
+    } catch (_) {}
+
+    const ambient = new THREE.HemisphereLight(0xdbeafe, 0x31412d, 2);
+    scene.add(ambient);
+    const sun = new THREE.DirectionalLight(0xfff1ca, 2.6);
+    sun.position.set(-25, 40, 18);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -45;
+    sun.shadow.camera.right = 45;
+    sun.shadow.camera.top = 45;
+    sun.shadow.camera.bottom = -45;
+    scene.add(sun);
+
+    const ground = new THREE.Mesh(
+      new THREE.CircleGeometry(75, 64),
+      new THREE.MeshStandardMaterial({ color: 0x668f4e, roughness: 1 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    function mat(color) { return new THREE.MeshStandardMaterial({ color, roughness: .8 }); }
+    function mesh(geometry, material, position, cast = true) {
+      const object = new THREE.Mesh(geometry, material);
+      object.position.copy(position);
+      object.castShadow = cast;
+      object.receiveShadow = true;
+      scene.add(object);
+      return object;
+    }
+
+    const cabin = new THREE.Group();
+    const cabinBase = new THREE.Mesh(new THREE.BoxGeometry(8, 4, 7), mat(0x7a4d31));
+    cabinBase.position.y = 2;
+    cabinBase.castShadow = true;
+    cabin.add(cabinBase);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(6.5, 3.2, 4), mat(0x42291d));
+    roof.position.y = 5.2;
+    roof.rotation.y = Math.PI / 4;
+    roof.castShadow = true;
+    cabin.add(roof);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.5, .12), mat(0x2c1b13));
+    door.position.set(0, 1.25, 3.56);
+    cabin.add(door);
+    cabin.position.set(-18, 0, -22);
+    scene.add(cabin);
+
+    const npcObjects = [];
+    function createCharacter(color = 0xa855f7, name = 'Ari', npc = false) {
+      const group = new THREE.Group();
+      const buildScale = state.build === 'light' ? .88 : state.build === 'strong' ? 1.12 : 1;
+      group.scale.setScalar(buildScale);
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(.38, .9, 4, 8), mat(color));
+      body.position.y = 1.15;
+      body.castShadow = true;
+      group.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(.36, 16, 12), mat(0xf1c5a1));
+      head.position.y = 2.15;
+      head.castShadow = true;
+      group.add(head);
+      const hairColors = { dark: 0x3b2a22, blonde: 0xd8b36a, pink: 0xe879f9, white: 0xe5e7eb };
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(.38, 16, 8, 0, Math.PI * 2, 0, Math.PI * .45), mat(hairColors[state.hair]));
+      hair.position.y = 2.28;
+      group.add(hair);
+      const legGeo = new THREE.CapsuleGeometry(.12, .65, 3, 6);
+      const legL = new THREE.Mesh(legGeo, mat(0x263244));
+      legL.position.set(-.18, .42, 0);
+      const legR = legL.clone();
+      legR.position.x = .18;
+      group.add(legL, legR);
+      group.userData = { name, npc, legL, legR };
+      return group;
+    }
+
+    const outfitColors = { violet: 0xa855f7, green: 0x22c55e, blue: 0x3b82f6, red: 0xef4444 };
+    let player = createCharacter(outfitColors[state.outfit], state.name);
+    player.position.set(state.position.x, 0, state.position.z);
+    scene.add(player);
+
+    const npc = createCharacter(0xf97316, 'Lina', true);
+    npc.position.set(6, 0, 4);
+    npc.userData.kind = 'npc';
+    scene.add(npc);
+    npcObjects.push(npc);
+
+    const trees = [];
+    function addTree(x, z, scale = 1) {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.25, .38, 2.4, 8), mat(0x5a3a24));
+      trunk.position.set(x, 1.2, z);
+      trunk.castShadow = true;
+      scene.add(trunk);
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(1.7 * scale, 3.8 * scale, 9), mat(0x356b38));
+      crown.position.set(x, 3.7 * scale, z);
+      crown.castShadow = true;
+      scene.add(crown);
+      trees.push({ trunk, crown, radius: 1.1 * scale });
+    }
+
+    [[-8,-12],[12,-15],[-30,10],[26,16],[32,-5],[18,29],[-34,-22],[38,-28],[-40,30],[8,38],[-15,35],[28,-38]].forEach((p, i) => addTree(p[0], p[1], .85 + (i % 3) * .12));
+
+    const campfire = new THREE.Group();
+    for (let i = 0; i < 5; i++) {
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(.28, 0), mat(0x64748b));
+      rock.position.set(Math.cos(i * Math.PI * .4), .18, Math.sin(i * Math.PI * .4));
+      campfire.add(rock);
+    }
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(.28, 1.1, 8), mat(0xfb923c));
+    flame.position.y = .65;
+    campfire.add(flame);
+    campfire.position.set(14, 0, -4);
+    scene.add(campfire);
+
+    const animals = [];
+    function createAnimal(x, z) {
+      const group = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(.48, 1.2, 4, 8), mat(0x9b7352));
+      body.rotation.z = Math.PI / 2;
+      body.position.y = .85;
+      body.castShadow = true;
+      group.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(.38, 12, 8), mat(0x9b7352));
+      head.position.set(0, 1.08, .95);
+      group.add(head);
+      group.position.set(x, 0, z);
+      group.userData = { hp: 40, tame: false, speed: .45 + Math.random() * .3, wander: Math.random() * 6 };
+      scene.add(group);
+      animals.push(group);
+    }
+    [[-25,20],[28,24],[35,-18],[-8,30]].forEach(p => createAnimal(p[0], p[1]));
+
+    const enemies = [];
+    function createBoar(x, z) {
+      const group = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(.48, 1.1, 4, 8), mat(0x4b5563));
+      body.rotation.z = Math.PI / 2;
+      body.position.y = .65;
+      group.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(.38, 10, 8), mat(0x374151));
+      head.position.set(0, .65, .85);
+      group.add(head);
+      group.position.set(x, 0, z);
+      group.userData = { hp: 35, speed: .7 };
+      scene.add(group);
+      enemies.push(group);
+    }
+    [[-32,-8],[31,7],[-25,36]].forEach(p => createBoar(p[0], p[1]));
+
+    const projectiles = [];
+    function addArrow() {
+      const arrow = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, 1.2, 6), mat(0x8f6c3d));
+      arrow.rotation.x = Math.PI / 2;
+      arrow.position.copy(player.position);
+      arrow.position.y = 1.45;
+      arrow.userData.velocity = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(-18);
+      scene.add(arrow);
+      projectiles.push(arrow);
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      toast.textContent = text;
+      toast.classList.add('show');
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function openPanel(id) {
+      if (activePanel) document.getElementById(activePanel).style.display = 'none';
+      activePanel = id;
+      document.getElementById(id).style.display = 'block';
+    }
+    function closePanels() {
+      ['character','inventory','pause','dialogue'].forEach(id => document.getElementById(id).style.display = 'none');
+      activePanel = null;
+    }
+
+    function refreshInventory() {
+      const grid = document.getElementById('inventoryGrid');
+      grid.innerHTML = '';
+      state.inventory.forEach(item => {
+        if (!item.owned) return;
+        const el = document.createElement('div');
+        el.className = 'item' + (item.equipped ? ' equipped' : '');
+        el.innerHTML = `<div style="font-size:28px">${item.icon}</div><strong>${item.name}</strong><small>${item.equipped ? 'Équipée' : 'Cliquer pour équiper'}</small>`;
+        el.onclick = () => {
+          state.inventory.forEach(i => i.equipped = false);
+          item.equipped = true;
+          selectedWeapon = item.id;
+          document.querySelectorAll('.slot').forEach(slot => slot.classList.toggle('active', slot.dataset.weapon === item.id));
+          refreshInventory();
+          save();
+        };
+        grid.appendChild(el);
+      });
+      grid.insertAdjacentHTML('beforeend', `<div class="item">🍖<strong>Nourriture</strong><small>${state.meat} viande</small></div><div class="item">🪵<strong>Bois</strong><small>${state.wood} bois</small></div><div class="item">🪙<strong>Pièces</strong><small>${state.coins} pièces</small></div><div class="item">🐾<strong>Animaux</strong><small>${state.tameAnimals} apprivoisés</small></div>`);
+    }
+
+    function save() {
+      state.position = { x: player.position.x, z: player.position.z };
+      localStorage.setItem('be-fast-save', JSON.stringify(state));
+    }
+
+    function updateCustomization() {
+      state.name = document.getElementById('nameInput').value.trim() || 'Ari';
+      state.hair = document.getElementById('hairSelect').value;
+      state.outfit = document.getElementById('outfitSelect').value;
+      state.build = document.getElementById('buildSelect').value;
+      scene.remove(player);
+      const replacement = createCharacter(outfitColors[state.outfit], state.name);
+      replacement.position.copy(player.position);
+      replacement.rotation.copy(player.rotation);
+      scene.add(replacement);
+      player = replacement;
+    }
+
+    function applyCustomizationControls() {
+      document.getElementById('nameInput').value = state.name;
+      document.getElementById('hairSelect').value = state.hair;
+      document.getElementById('outfitSelect').value = state.outfit;
+      document.getElementById('buildSelect').value = state.build;
+    }
+
+    document.getElementById('nameInput').addEventListener('change', () => {
+      updateCustomization();
+      save();
+      showToast('Apparence enregistrée');
+    });
+    ['hairSelect','outfitSelect','buildSelect'].forEach(id => document.getElementById(id).addEventListener('change', () => {
+      updateCustomization();
+      save();
+    }));
+
+    document.querySelectorAll('[data-close]').forEach(btn => btn.onclick = () => closePanels());
+    document.getElementById('characterBtn').onclick = () => openPanel('character');
+    document.getElementById('inventoryBtn').onclick = () => { refreshInventory(); openPanel('inventory'); };
+    document.getElementById('resumeBtn').onclick = () => closePanels();
+
+    document.querySelectorAll('.slot').forEach(slot => slot.onclick = () => {
+      const weapon = slot.dataset.weapon;
+      const item = state.inventory.find(i => i.id === weapon);
+      if (!item || !item.owned) { showToast('Cette arme est verrouillée'); return; }
+      selectedWeapon = weapon;
+      document.querySelectorAll('.slot').forEach(s => s.classList.toggle('active', s === slot));
+    });
+
+    addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'Digit1') document.querySelector('[data-weapon="sword"]').click();
+      if (e.code === 'Digit2') document.querySelector('[data-weapon="axe"]').click();
+      if (e.code === 'Digit3') document.querySelector('[data-weapon="bow"]').click();
+      if (e.code === 'KeyC') openPanel('character');
+      if (e.code === 'KeyI') { refreshInventory(); openPanel('inventory'); }
+      if (e.code === 'Escape') activePanel ? closePanels() : openPanel('pause');
+      if (e.code === 'KeyE') interact();
+    });
+    addEventListener('keyup', e => keys[e.code] = false);
+
+    renderer.domElement.addEventListener('mousedown', e => {
+      if (e.button === 0) {
+        attack();
+      } else if (e.button === 2) {
+        dragging = true;
+        lastMouse = { x: e.clientX, y: e.clientY };
+      }
+    });
+    addEventListener('mouseup', () => dragging = false);
+    renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+    addEventListener('mousemove', e => {
+      if (!dragging) return;
+      yaw -= (e.clientX - lastMouse.x) * .008;
+      pitch -= (e.clientY - lastMouse.y) * .004;
+      pitch = Math.max(.18, Math.min(1.05, pitch));
+      lastMouse = { x: e.clientX, y: e.clientY };
+    });
+
+    function attack() {
+      if (attackCooldown > 0) return;
+      attackCooldown = selectedWeapon === 'bow' ? .55 : .35;
+      if (selectedWeapon === 'bow') {
+        if (bowCooldown <= 0) { addArrow(); bowCooldown = .6; }
+        return;
+      }
+      const targets = [...enemies, ...animals];
+      targets.forEach(target => {
+        const distance = target.position.distanceTo(player.position);
+        if (distance < 2.4) {
+          const damage = selectedWeapon === 'axe' ? 18 : 12;
+          target.userData.hp -= damage;
+          if (target.userData.hp <= 0) {
+            if (enemies.includes(target)) {
+              state.kills++;
+              state.xp += 15;
+              state.coins += 5;
+              scene.remove(target);
+              enemies.splice(enemies.indexOf(target), 1);
+              showToast('+5 pièces · +15 XP');
+            } else {
+              state.meat += 2;
+              scene.remove(target);
+              animals.splice(animals.indexOf(target), 1);
+              showToast('Viande récoltée');
+            }
+            gainXp();
+          }
+        }
+      });
+    }
+
+    function gainXp() {
+      if (state.xp >= state.level * 40) {
+        state.xp = 0;
+        state.level++;
+        state.health = 100;
+        showToast(`Niveau ${state.level} atteint !`);
+      }
+    }
+
+    function interact() {
+      if (nearInteract === 'npc') openDialogue();
+      if (nearInteract === 'sleep') sleep();
+      if (nearInteract === 'animal') tameAnimal();
+    }
+
+    function openDialogue() {
+      const dialogue = document.getElementById('dialogue');
+      document.getElementById('dialogueTitle').textContent = 'Lina';
+      document.getElementById('dialogueText').textContent = 'Le monde est encore calme. Veux-tu partir à la chasse ou rester près du feu ?';
+      const choices = document.getElementById('dialogueChoices');
+      choices.innerHTML = '';
+      const first = document.createElement('button');
+      first.className = 'ui-btn';
+      first.textContent = 'Partir à la chasse';
+      first.onclick = () => { document.getElementById('dialogueText').textContent = 'Prends l’arc si tu en as besoin. Les sangliers sont dangereux après le coucher du soleil.'; showToast('Conseil reçu'); };
+      const second = document.createElement('button');
+      second.className = 'ui-btn';
+      second.textContent = 'Acheter un arc · 30 pièces';
+      second.onclick = () => {
+        if (state.coins >= 30) {
+          state.coins -= 30;
+          const bow = state.inventory.find(i => i.id === 'bow');
+          bow.owned = true;
+          document.querySelector('[data-weapon="bow"]').queryContent = '';
+          showToast('Arc acheté');
+        } else showToast('Il te manque des pièces');
+      };
+      const close = document.createElement('button');
+      close.className = 'ui-btn';
+      close.textContent = 'Partir';
+      close.onclick = () => dialogue.style.display = 'none';
+      choices.append(first, second, close);
+      dialogue.style.display = 'block';
+    }
+
+    function sleep() {
+      state.health = 100;
+      state.hunger = Math.max(0, state.hunger - 18);
+      state.day++;
+      dayTime = 6 * 60;
+      showToast(`Jour ${state.day} — Tu es reposé`);
+      save();
+    }
+
+    function tameAnimal() {
+      if (state.meat <= 0) { showToast('Il faut de la viande'); return; }
+      state.meat--;
+      state.tameAnimals++;
+      if (dialogueTarget) {
+        dialogueTarget.userData.tame = true;
+        dialogueTarget.userData.hp = 100;
+        showToast('Animal apprivoisé');
+        animals.splice(animals.indexOf(dialogueTarget), 1);
+      }
+      save();
+    }
+
+    function updatePlayer(delta) {
+      const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+      const right = new THREE.Vector3(forward.z, 0, -forward.x);
+      const move = new THREE.Vector3();
+      if (keys.KeyW) move.add(forward).multiplyScalar(-1);
+      if (keys.KeyS) move.add(forward);
+      if (keys.KeyA) move.add(right).multiplyScalar(-1);
+      if (keys.KeyD) move.add(right);
+      const sprint = (keys.ShiftLeft || keys.ShiftRight) && state.stamina > 2;
+      const speed = sprint ? 6.5 : 3.6;
+      if (move.lengthSq() > 0) {
+        move.normalize();
+        let nextX = player.position.x + move.x * speed * delta;
+        let nextZ = player.position.z + move.z * speed * delta;
+        const withinGround = nextX * nextX + nextZ * nextZ < 67 * 67;
+        let blocked = false;
+        trees.forEach(tree => {
+          const dx = nextX - tree.trunk.position.x;
+          const dz = nextZ - tree.trunk.position.z;
+          if (dx * dx + dz * dz < tree.radius * tree.radius) blocked = true;
+        });
+        if (withinGround && !blocked) {
+          player.position.x = nextX;
+          player.position.z = nextZ;
+        }
+        player.rotation.y = Math.atan2(move.x, move.z);
+        const { legL, legR } = player.userData;
+        legL.rotation.x = Math.sin(performance.now() * .012) * .35;
+        legR.rotation.x = -legL.rotation.x;
+        if (sprint) state.stamina = Math.max(0, state.stamina - 20 * delta);
+      } else {
+        state.stamina = Math.min(100, state.stamina + 12 * delta);
+      }
+    }
+
+    function updateAnimals(delta) {
+      animals.forEach(animal => {
+        animal.userData.wander += delta;
+        if (!animal.userData.tame && animal.userData.wander > 3) {
+          animal.rotation.y += (Math.random() - .5);
+          animal.userData.wander = 0;
+        }
+        if (!animal.userData.tame) {
+          animal.position.x += Math.sin(animal.rotation.y) * animal.userData.speed * delta * .2;
+          animal.position.z += Math.cos(animal.rotation.y) * animal.userData.speed * delta * .2;
+        } else {
+          const offset = new THREE.Vector3(-1.5, 0, -1.5).applyAxisAngle(new THREE.Vector3(0,1,0), player.rotation.y);
+          animal.position.lerp(player.position.clone().add(offset), delta * 1.5);
+        }
+      });
+    }
+
+    function updateEnemies(delta) {
+      enemies.forEach(enemy => {
+        const distance = enemy.position.distanceTo(player.position);
+        if (distance < 14) {
+          const direction = player.position.clone().sub(enemy.position).normalize();
+          enemy.position.add(direction.multiplyScalar(enemy.userData.speed * delta));
+          enemy.lookAt(player.position);
+          if (distance < 1.2) {
+            state.health = Math.max(0, state.health - 12 * delta);
+          }
+        }
+      });
+    }
+
+    function updateWorld(delta) {
+      dayTime += delta * 2;
+      if (dayTime >= 24 * 60) {
+        dayTime = 0;
+        state.day++;
+      }
+      const hour = Math.floor(dayTime / 60);
+      const minute = Math.floor(dayTime % 60);
+      document.getElementById('clock').textContent = `${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')} · Jour ${state.day}`;
+      const daylight = .35 + Math.max(0, Math.sin((hour - 6) / 24 * Math.PI * 2)) * .65;
+      sun.intensity = 0.3 + daylight * 2.5;
+      scene.background.setRGB(.15 + daylight * .38, .28 + daylight * .42, .42 + daylight * .34);
+      flame.scale.y = .85 + Math.sin(performance.now() * .012) * .15;
+      state.hunger = Math.max(0, state.hunger - delta * .08);
+      if (state.hunger <= 0) state.health = Math.max(0, state.health - delta * 1.5);
+    }
+
+    function updateInteraction() {
+      nearInteract = null;
+      dialogueTarget = null;
+      const npcDistance = player.position.distanceTo(npc.position);
+      if (npcDistance < 3) nearInteract = 'npc';
+      const cabinDistance = player.position.distanceTo(cabin.position);
+      if (cabinDistance < 7) nearInteract = 'sleep';
+      let animalDistance = Infinity;
+      animals.forEach(animal => {
+        const d = player.position.distanceTo(animal.position);
+        if (d < 2.2 && d < animalDistance) {
+          animalDistance = d;
+          dialogueTarget = animal;
+          nearInteract = 'animal';
+        }
+      });
+      const prompt = document.getElementById('interact');
+      if (nearInteract) {
+        const labels = { npc: 'Parler à Lina', sleep: 'Dormir', animal: 'Apprivoiser avec de la viande' };
+        prompt.textContent = `E — ${labels[nearInteract]}`;
+        prompt.style.display = 'block';
+      } else prompt.style.display = 'none';
+    }
+
+    function updateCamera() {
+      const target = player.position.clone().add(new THREE.Vector3(0, 1.5, 0));
+      const distance = 7.5;
+      const offset = new THREE.Vector3(
+        Math.sin(yaw) * distance * Math.cos(pitch),
+        Math.sin(pitch) * distance,
+        Math.cos(yaw) * distance * Math.cos(pitch)
+      );
+      camera.position.copy(target).add(offset);
+      camera.lookAt(target);
+    }
+
+    function updateProjectiles(delta) {
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const arrow = projectiles[i];
+        arrow.position.addScaledVector(arrow.userData.velocity, delta);
+        arrow.userData.velocity.y -= 4 * delta;
+        arrow.lookAt(arrow.position.clone().add(arrow.userData.velocity));
+        let hit = false;
+        enemies.forEach(enemy => {
+          if (arrow.position.distanceTo(enemy.position) < 1) {
+            enemy.userData.hp -= 25;
+            if (enemy.userData.hp <= 0) {
+              state.kills++;
+              state.xp += 15;
+              state.coins += 5;
+              scene.remove(enemy);
+              enemies.splice(enemies.indexOf(enemy), 1);
+              gainXp();
+            }
+            hit = true;
+          }
+        });
+        if (hit || arrow.position.y < 0) {
+          scene.remove(arrow);
+          projectiles.splice(i, 1);
+        }
+      }
+    }
+
+    function updateHud() {
+      document.getElementById('health').style.width = state.health + '%';
+      document.getElementById('hunger').style.width = state.hunger + '%';
+      document.getElementById('stamina').style.width = state.stamina + '%';
+      document.getElementById('coords').textContent = `Niv. ${state.level} · 🪙 ${state.coins} · XP ${state.xp}`;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = Math.min(clock.getDelta(), .05);
+      updatePlayer(delta);
+      updateAnimals(delta);
+      updateEnemies(delta);
+      updateWorld(delta);
+      updateInteraction();
+      updateCamera();
+      updateProjectiles(delta);
+      updateHud();
+      attackCooldown = Math.max(0, attackCooldown - delta);
+      bowCooldown = Math.max(0, bowCooldown - delta);
+      saveTimer += delta;
+      if (saveTimer > 5) { saveTimer = 0; save(); }
+      if (state.health <= 0) {
+        state.health = 50;
+        state.hunger = 50;
+        player.position.set(0, 0, 8);
+        showToast('Tu t’es réveillé près de ta maison');
+        save();
+      }
+    }
+
+    applyCustomizationControls();
+    refreshInventory();
+    animate();
+  </script>
 </body>
 </html>
